@@ -112,6 +112,9 @@ function emptyReport(config: IntegrityConfig): AuthenticityReport {
       hypotheses_counted: 0,
       best_match: null,
       truncated: false,
+      coverage_complete: false,
+      stop_reason: "not_run",
+      unsupported_combinations: [],
       searched_space: "not run",
     },
     evidence: [],
@@ -579,43 +582,200 @@ export async function runAuthenticity(
         );
     }
   }
-  const replaySeries: ReplaySeries[] = [];
+  // Measurement resolution heterogeneity: subgroups of one column
+  // recorded on sharply different grids, such as multiples of 0.125 in
+  // one group and arbitrary 0.001 values in another. Advisory only.
   for (const table of tables) {
     for (const column of table.columns) {
+      const splits: Array<{ label: string; groups: Map<string, number[]> }> = [];
+      for (const groupColumn of table.group_columns) {
+        if (groupColumn.name === column.name) continue;
+        const groups = new Map<string, number[]>();
+        column.numeric.forEach((value, row) => {
+          const group = groupColumn.raw[row];
+          if (value === null || group === null || group === undefined || group === "")
+            return;
+          if (!groups.has(group)) groups.set(group, []);
+          groups.get(group)!.push(value);
+        });
+        if (groups.size >= 2 && groups.size <= 12)
+          splits.push({ label: groupColumn.name, groups });
+      }
+      const parityGroups = new Map<string, number[]>([
+        ["odd row positions", []],
+        ["even row positions", []],
+      ]);
+      column.numeric.forEach((value, row) => {
+        if (value !== null)
+          parityGroups
+            .get(row % 2 === 0 ? "odd row positions" : "even row positions")!
+            .push(value);
+      });
+      splits.push({ label: "row parity", groups: parityGroups });
+      const seenSplit = new Set<string>();
+      for (const split of splits) {
+        const signature = [...split.groups.values()]
+          .map((v) => v.join(","))
+          .sort()
+          .join("|");
+        if (seenSplit.has(signature)) continue;
+        seenSplit.add(signature);
+        const profiles = [...split.groups.entries()]
+          .filter(([, values]) => values.length >= 8)
+          .map(([group, values]) => {
+            const coarseUnits = [0.5, 0.25, 0.125, 0.1, 0.05];
+            let coarseUnit: number | null = null;
+            for (const unit of coarseUnits) {
+              const fraction =
+                values.filter((v) => Math.abs(v / unit - Math.round(v / unit)) < 1e-9)
+                  .length / values.length;
+              if (fraction >= 0.9) {
+                coarseUnit = unit;
+                break;
+              }
+            }
+            const fineFraction =
+              values.filter((v) => Math.abs(v / 0.125 - Math.round(v / 0.125)) >= 1e-9)
+                .length / values.length;
+            return { group, values, coarseUnit, fineFraction };
+          });
+        const coarse = profiles.filter((pr) => pr.coarseUnit !== null);
+        const fine = profiles.filter(
+          (pr) => pr.coarseUnit === null && pr.fineFraction >= 0.9,
+        );
+        if (!coarse.length || !fine.length) continue;
+        const coarseText = coarse
+          .map((pr) => `${pr.group} values are multiples of ${pr.coarseUnit}`)
+          .join("; ");
+        const fineText = fine
+          .map((pr) => `${pr.group} values use a finer grid`)
+          .join("; ");
+        records.push(
+          evidence({
+            code: "authenticity.resolution_heterogeneity",
+            module: "digits_rounding",
+            family: "digits_rounding",
+            dataset_id: table.id,
+            column: column.name,
+            test: "resolution_heterogeneity",
+            sample_size: profiles.reduce((sum, pr) => sum + pr.values.length, 0),
+            statistic: Math.max(...fine.map((pr) => pr.fineFraction)),
+            contribution: 25,
+            explanation: `Measurement resolution differs sharply within ${column.name} by ${split.label}: ${coarseText}; ${fineText}. Different instruments, rounding or generation can produce this. It is advisory evidence, not proof.`,
+            confounders_checked: ["group and parity resolution profiles"],
+            explained_by:
+              "Supply instrument resolution and rounding rules for each group, or the raw unrounded values.",
+            details: {
+              split_by: split.label,
+              groups: profiles.map((pr) => ({
+                group: pr.group,
+                n: pr.values.length,
+                coarse_unit: pr.coarseUnit,
+                fine_fraction: Math.round(pr.fineFraction * 1000) / 1000,
+              })),
+            },
+          }),
+        );
+        break;
+      }
+    }
+  }
+  const replaySeries: ReplaySeries[] = [];
+  const seenSeries = new Set<string>();
+  const addSeries = (series: ReplaySeries): void => {
+    if (series.values.length < 4) return;
+    // Group and parity subsequences often coincide; keep the first,
+    // most informative label for an identical value sequence.
+    const key = `${series.dataset_id}|${series.column}|${series.values.join(",")}`;
+    if (seenSeries.has(key)) return;
+    seenSeries.add(key);
+    replaySeries.push(series);
+  };
+  for (const table of tables) {
+    for (const column of table.columns) {
+      const rows: number[] = [];
       const values: number[] = [];
       const places: Array<number | null> = [];
       column.numeric.forEach((value, i) => {
         if (value !== null) {
+          rows.push(i);
           values.push(value);
           places.push(column.decimal_places[i] ?? null);
         }
       });
-      if (values.length >= 4)
-        replaySeries.push({
-          dataset_id: table.id,
-          column: column.name,
-          values,
-          decimal_places: places,
-          source: "dataset",
-        });
+      addSeries({
+        dataset_id: table.id,
+        column: column.name,
+        values,
+        decimal_places: places,
+        source: "dataset",
+        subsequence: "whole column",
+        row_positions: rows.map((r) => r + 1),
+      });
       // Half segments let a generated block inside a larger table replay
       // even when the full column does not.
       if (values.length >= 24) {
         const half = Math.floor(values.length / 2);
-        replaySeries.push({
+        addSeries({
           dataset_id: table.id,
-          column: `${column.name}_first_half`,
+          column: column.name,
           values: values.slice(0, half),
           decimal_places: places.slice(0, half),
           source: "dataset",
+          subsequence: "first half",
+          row_positions: rows.slice(0, half).map((r) => r + 1),
         });
-        replaySeries.push({
+        addSeries({
           dataset_id: table.id,
-          column: `${column.name}_second_half`,
+          column: column.name,
           values: values.slice(half),
           decimal_places: places.slice(half),
           source: "dataset",
+          subsequence: "second half",
+          row_positions: rows.slice(half).map((r) => r + 1),
         });
+      }
+      // Group subsequences from low-cardinality categorical columns in
+      // the same file, so a generated group can replay and be localised
+      // by group value. Unique ID columns never qualify as group columns.
+      for (const groupColumn of table.group_columns) {
+        if (groupColumn.name === column.name) continue;
+        const byGroup = new Map<string, number[]>();
+        rows.forEach((row, i) => {
+          const group = groupColumn.raw[row];
+          if (group === null || group === undefined || group === "") return;
+          if (!byGroup.has(group)) byGroup.set(group, []);
+          byGroup.get(group)!.push(i);
+        });
+        if (byGroup.size < 2 || byGroup.size > 12) continue;
+        for (const [group, indexes] of byGroup) {
+          if (indexes.length < 8) continue;
+          addSeries({
+            dataset_id: table.id,
+            column: column.name,
+            values: indexes.map((i) => values[i]!),
+            decimal_places: indexes.map((i) => places[i] ?? null),
+            source: "dataset",
+            subsequence: `${groupColumn.name} = ${group}`,
+            row_positions: indexes.map((i) => rows[i]! + 1),
+          });
+        }
+      }
+      // Interleaved parity subsequences, localised by row positions.
+      if (values.length >= 16) {
+        for (const parity of [0, 1]) {
+          const indexes = values.map((_, i) => i).filter((i) => rows[i]! % 2 === parity);
+          if (indexes.length < 8) continue;
+          addSeries({
+            dataset_id: table.id,
+            column: column.name,
+            values: indexes.map((i) => values[i]!),
+            decimal_places: indexes.map((i) => places[i] ?? null),
+            source: "dataset",
+            subsequence: parity === 0 ? "odd row positions" : "even row positions",
+            row_positions: indexes.map((i) => rows[i]! + 1),
+          });
+        }
       }
     }
     const numericColumns = table.columns.filter((c) => c.numeric.some((v) => v !== null));
@@ -628,19 +788,21 @@ export async function runAuthenticity(
       for (const column of numericColumns)
         for (const value of column.numeric) if (value !== null) columnMajor.push(value);
       if (rowMajor.length >= 8 && rowMajor.length <= 1000) {
-        replaySeries.push({
+        addSeries({
           dataset_id: table.id,
           column: "all_values_row_major",
           values: rowMajor,
           decimal_places: rowMajor.map(() => 2),
           source: "dataset",
+          subsequence: "whole table row-major",
         });
-        replaySeries.push({
+        addSeries({
           dataset_id: table.id,
           column: "all_values_column_major",
           values: columnMajor,
           decimal_places: columnMajor.map(() => 2),
           source: "dataset",
+          subsequence: "whole table column-major",
         });
       }
     }
@@ -653,7 +815,7 @@ export async function runAuthenticity(
     }
     for (const [series, points] of bySeries) {
       if (points.length >= 4)
-        replaySeries.push({
+        addSeries({
           dataset_id: figure.id,
           column: `${series}_y`,
           values: points.map((p) => p.y),
@@ -676,6 +838,9 @@ export async function runAuthenticity(
           seeds_tried: 0,
           generators_tried: [],
           truncated: false,
+          coverage_complete: false,
+          stop_reason: "not_run" as const,
+          unsupported_combinations: [] as string[],
           searched_space: "seed replay disabled in config",
         }
       : runSeedReplay(replaySeries, {
@@ -690,7 +855,8 @@ export async function runAuthenticity(
           ),
           generators: seedConfig.generators,
         });
-  if (replay.truncated) limitsHit.push("seed replay search truncated");
+  if (replay.truncated && !(replay.best && replay.best.net_bits >= 20))
+    limitsHit.push("seed replay search truncated");
   let consistentDeclared = false;
   if (replay.best && replay.best.net_bits >= 20) {
     const contribution =
@@ -713,8 +879,24 @@ export async function runAuthenticity(
           statistic: replay.best.net_bits,
           direction: "supports_declared",
           contribution: 0,
-          explanation: `Values replay from ${replay.best.generator} with seed ${replay.best.seed} under ${replay.best.distribution}. Net evidence is ${replay.best.net_bits} bits after counting ${replay.hypotheses} hypotheses. This matches the declared origin.`,
+          explanation: `Values replay from ${replay.best.generator} with seed ${replay.best.seed} under ${replay.best.distribution}${replay.best.subsequence ? ` in subsequence ${replay.best.subsequence}` : ""}. Net evidence is ${replay.best.net_bits} bits after counting ${replay.hypotheses} hypotheses. This matches the declared origin.`,
           confounders_checked: ["hypothesis count", "rounding or extraction interval"],
+          details: {
+            generator: replay.best.generator,
+            seed: replay.best.seed,
+            offset: replay.best.offset,
+            stride: replay.best.stride,
+            order: replay.best.order,
+            subsequence: replay.best.subsequence ?? null,
+            row_positions: replay.best.row_positions ?? null,
+            fitted_mu: replay.best.fitted_mu ?? null,
+            fitted_sigma: replay.best.fitted_sigma ?? null,
+            n: replay.best.matched_values,
+            rounding_unit: replay.best.rounding_unit ?? null,
+            max_residual: replay.best.max_residual ?? null,
+            rmse: replay.best.rmse ?? null,
+            exact_match: replay.best.exact_match ?? null,
+          },
         }),
       );
     } else {
@@ -729,8 +911,24 @@ export async function runAuthenticity(
           sample_size: replay.best.matched_values,
           statistic: replay.best.net_bits,
           contribution,
-          explanation: `Pattern consistent with generated values: ${replay.best.matched_values} values replay from ${replay.best.generator} with seed ${replay.best.seed} under ${replay.best.distribution}. Match bits ${replay.best.match_bits}, hypotheses ${replay.hypotheses}, net bits ${replay.best.net_bits}. This requires verification and does not show intent.`,
+          explanation: `Pattern consistent with generated values: ${replay.best.matched_values} values replay from ${replay.best.generator} with seed ${replay.best.seed} under ${replay.best.distribution}${replay.best.subsequence ? ` in subsequence ${replay.best.subsequence}` : ""}${replay.best.fitted_mu !== undefined ? ` with fitted mu ${replay.best.fitted_mu} and fitted sigma ${replay.best.fitted_sigma}` : ""}. Match bits ${replay.best.match_bits}, hypotheses ${replay.hypotheses}, net bits ${replay.best.net_bits}. This requires verification and does not show intent.`,
           confounders_checked: ["hypothesis count", "rounding or extraction interval"],
+          details: {
+            generator: replay.best.generator,
+            seed: replay.best.seed,
+            offset: replay.best.offset,
+            stride: replay.best.stride,
+            order: replay.best.order,
+            subsequence: replay.best.subsequence ?? null,
+            row_positions: replay.best.row_positions ?? null,
+            fitted_mu: replay.best.fitted_mu ?? null,
+            fitted_sigma: replay.best.fitted_sigma ?? null,
+            n: replay.best.matched_values,
+            rounding_unit: replay.best.rounding_unit ?? null,
+            max_residual: replay.best.max_residual ?? null,
+            rmse: replay.best.rmse ?? null,
+            exact_match: replay.best.exact_match ?? null,
+          },
           explained_by:
             "Supply raw instrument files, the analysis script, or the seed and simulation code if generation was intended.",
         }),
@@ -754,6 +952,33 @@ export async function runAuthenticity(
       }),
     );
   }
+  const coverageIncomplete =
+    replay.truncated &&
+    !replay.coverage_complete &&
+    !(replay.best && replay.best.net_bits >= 20);
+  if (coverageIncomplete)
+    records.push(
+      evidence({
+        code: "authenticity.seed_replay_incomplete_coverage",
+        module: "seed_replay",
+        family: "seed_replay",
+        test: "seed_replay_coverage",
+        sample_size: replay.seeds_tried,
+        statistic: replay.hypotheses,
+        direction: "neutral",
+        contribution: 0,
+        explanation: `Seed replay stopped before the defined coverage completed (${replay.hypotheses} hypotheses counted). A generator, seed or transform outside the searched space may have been used, so the absence of a replay match is not clean evidence. Searched space: ${replay.searched_space}.`,
+        confounders_checked: ["hypothesis and time budgets"],
+        explained_by:
+          "Raise seed_replay.maximum_hypotheses or time_budget_ms, or supply the analysis script and seed.",
+        details: {
+          hypotheses_counted: replay.hypotheses,
+          seeds_tried: replay.seeds_tried,
+          coverage_complete: false,
+          stop_reason: replay.stop_reason,
+        },
+      }),
+    );
   if (
     (declaredOrigin === "simulated" || declaredOrigin === "synthetic") &&
     (codeEvidence.some((c) => c.kind === "declared_simulation") ||
@@ -781,7 +1006,9 @@ export async function runAuthenticity(
     enoughEvidence,
     consistentDeclared,
   );
-  const verdict = scoring.verdict;
+  let verdict = scoring.verdict;
+  if (coverageIncomplete && verdict === "no_concern_detected")
+    verdict = "insufficient_evidence";
   const label = labelForVerdict(verdict);
   const confoundersChecked = [
     "declared transformations",
@@ -963,6 +1190,8 @@ export async function runAuthenticity(
       sheet: t.sheet,
       rows: t.row_count,
       columns: t.columns.length,
+      file_columns: t.file_columns,
+      selected_columns: t.columns.length,
       values_used: t.values_used,
       declared_origin: t.declared_origin,
       parse_warnings: t.warnings,
@@ -991,6 +1220,9 @@ export async function runAuthenticity(
       hypotheses_counted: replay.hypotheses,
       best_match: replay.best,
       truncated: replay.truncated,
+      coverage_complete: replay.coverage_complete,
+      stop_reason: replay.stop_reason,
+      unsupported_combinations: replay.unsupported_combinations,
       searched_space: replay.searched_space,
     },
     evidence: cappedRecords,

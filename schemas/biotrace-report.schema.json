@@ -189,7 +189,23 @@
           "type": "array",
           "items": {
             "type": "object",
-            "additionalProperties": true
+            "additionalProperties": true,
+            "properties": {
+              "points_extracted": {
+                "type": "integer"
+              },
+              "median_extraction_uncertainty": {
+                "type": ["number", "null"],
+                "description": "Median nominal extraction uncertainty of the y values. In axis units when absolute_values is true; in normalised 0 to 1 axis fractions when absolute_values is false. It is a nominal pixel-conversion interval, not a measured extraction error."
+              },
+              "absolute_values": {
+                "type": "boolean",
+                "description": "True when extracted values and uncertainties are in axis units. False when they are normalised 0 to 1 axis fractions."
+              },
+              "calibration_source": {
+                "type": "string"
+              }
+            }
           }
         },
         "seed_replay": {
@@ -218,7 +234,22 @@
             "truncated": {
               "type": "boolean"
             },
-            "space_searched": {
+            "coverage_complete": {
+              "type": "boolean"
+            },
+            "stop_reason": {
+              "type": "string",
+              "enum": ["complete", "decisive_match", "budget_exhausted", "not_run"],
+              "description": "Why seed replay stopped: defined coverage complete, a decisive match stopped the search, a hypothesis or time budget was exhausted, or the check did not run."
+            },
+            "unsupported_combinations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Generator and distribution combinations with no native exact replay in the searched space. Transform hypotheses may still be searched; see searched_space."
+            },
+            "searched_space": {
               "type": "string"
             }
           }
@@ -253,7 +284,7 @@
                 "type": "integer"
               },
               "statistic": {
-                "type": "number"
+                "type": ["number", "null"]
               },
               "p_value": {
                 "type": ["number", "null"]

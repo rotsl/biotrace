@@ -17,3 +17,7 @@ integrity:
         minimum: 0
         maximum: 5
         label: Response
+  report:
+    # Extracted points are written to a CSV next to the report only when
+    # this is true. The default is false.
+    include_extracted_points: false

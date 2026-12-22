@@ -138,6 +138,7 @@ export interface EvidenceRecord {
   confounders_checked: string[];
   explained_by?: string;
   example_values?: number[];
+  details?: Record<string, unknown>;
 }
 export interface TableColumn {
   name: string;
@@ -153,6 +154,8 @@ export interface InternalTable {
   format: string;
   sheet?: string;
   columns: TableColumn[];
+  file_columns: number;
+  group_columns: TableColumn[];
   row_count: number;
   warnings: string[];
   metadata: Record<string, string>;
@@ -207,6 +210,14 @@ export interface SeedReplayBest {
   offset: number;
   stride: number;
   order: string;
+  subsequence?: string;
+  row_positions?: number[];
+  fitted_mu?: number;
+  fitted_sigma?: number;
+  rounding_unit?: number;
+  max_residual?: number;
+  rmse?: number;
+  exact_match?: boolean;
 }
 export interface AuthenticityReport {
   schema_version: "1.0";
@@ -226,6 +237,8 @@ export interface AuthenticityReport {
     sheet?: string;
     rows: number;
     columns: number;
+    file_columns?: number;
+    selected_columns?: number;
     values_used: number;
     declared_origin: DeclaredOrigin;
     parse_warnings: string[];
@@ -252,6 +265,9 @@ export interface AuthenticityReport {
     hypotheses_counted: number;
     best_match: SeedReplayBest | null;
     truncated: boolean;
+    coverage_complete?: boolean;
+    stop_reason?: "complete" | "decisive_match" | "budget_exhausted" | "not_run";
+    unsupported_combinations?: string[];
     searched_space: string;
   };
   evidence: EvidenceRecord[];

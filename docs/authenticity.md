@@ -170,11 +170,26 @@ whether the figure count matches the dataset count. A mismatch is a
 consistency finding. It is not synthetic evidence on its own.
 
 Extracted points are written to a CSV next to the report only when
-`report.include_extracted_points` is true. The default is false. Raw
+`report.include_extracted_points` is true. The default is false. The
+figure-only example config shows the option. When it is true, the
+report gives the CSV path in `extracted_points_path`, and the figure
+summary still gives the extracted point count, calibration source and
+median extraction uncertainty. Raw
 rows and extracted points never appear in the pull request comment.
 Example values appear in the JSON report only when
 `report.include_example_values` is true, capped at three per evidence
 record.
+
+Dataset summaries give `columns` and `selected_columns` as the number
+of columns selected for checking, and `file_columns` as the number of
+columns in the file. Footnote markers are stripped only from cells
+that are otherwise numeric, so sample IDs keep their suffixes.
+
+When subgroups of one column sit on sharply different measurement
+grids, for example multiples of 0.125 in one group and arbitrary
+0.001 values in another, the report carries resolution heterogeneity
+evidence in the digits and rounding family. It is advisory evidence.
+Different instruments or rounding rules can produce it.
 
 ## Seed replay
 
@@ -197,17 +212,45 @@ where the generator needs it. A different seeding convention in user
 code will not replay.
 
 The search order is declared seeds first, then common seeds, then the
-configured range. Declared and common seeds are tested against every
-generator in the list. The range search uses Python `random`, NumPy
-legacy `RandomState`, NumPy PCG64, R Mersenne-Twister and mulberry32,
-unless `generators` is set in config. Hypotheses cover uniform and
-normal values with round parameters, integers, choice from a small
-set, permutations, and binomial, Poisson, exponential, lognormal,
-gamma and beta values, with rounding, clipping, truncation, sorting,
-reversal, stride and stream offset variants for declared seeds. Every
-hypothesis is counted. The count is reported and used in the evidence
-calculation. When a budget stops the search, the report states that
-the search was truncated and gives the space that was covered.
+configured range at offset 0. Declared and common seeds are tested
+against every generator in the list. The range search uses Python
+`random`, NumPy legacy `RandomState`, NumPy PCG64, R Mersenne-Twister
+and mulberry32, unless `generators` is set in config.
+
+Normal, uniform, exponential and lognormal values are searched by
+affine standardised-sequence replay. For each generator and seed, the
+standardised sequence `z` is generated once and the values are fitted
+as `x = mu + sigma * z` with `sigma > 0`. Fitted `mu` and `sigma` are
+then rounded to 0 to 4 decimal places, with neighbours, and a match
+counts only when regenerating `mu + sigma * z` reproduces every value
+within its rounding or extraction interval. Parameters do not need to
+sit on a round grid. The evidence record gives the generator, seed,
+offset, fitted `mu`, fitted `sigma`, `n`, rounding unit, maximum
+residual, RMSE and exact-match status. Integers, choice from a small
+set, permutations, and binomial, Poisson, gamma and beta values have
+no two-parameter affine standardised form, so they keep
+parameter-grid hypotheses, with rounding, clipping, truncation and
+stream offset variants for declared seeds. Reversed and sorted
+order variants are not searched in affine replay or legacy grid
+replay; both forms search values as supplied. Legacy grid hypotheses
+run after affine replay; in the seed
+range they use the remaining hypothesis budget, and the searched
+space states when they stopped early.
+
+The search covers whole selected columns, subsequences split by
+low-cardinality categorical group columns from the same file, and
+interleaved odd and even row-position subsequences. Unique ID columns
+are not used for splits. A subsequence match names the group value or
+the row positions, so evidence can be localised to part of a column.
+
+Every hypothesis is counted. The count is reported and used in the
+evidence calculation. The report states the searched space and
+whether the defined coverage completed (`coverage_complete`). When a
+budget stops the search before the defined coverage completes, the
+report carries incomplete-coverage evidence and the verdict is not a
+clean `no_concern_detected`: it becomes `insufficient_evidence`
+unless other evidence already gives a stronger verdict. A search that
+stops after a decisive match states that in the searched space.
 
 Match strength is scored in bits. Net bits are match bits minus the
 log base 2 of the number of hypotheses searched. Below 20 net bits is
@@ -224,6 +267,70 @@ found no match in the space searched. A different generator, seed or
 transform may have been used. Hand written data with realistic noise
 may pass. Generated data with a generator or transform outside the
 search space may pass.
+
+### Native replay and transform hypotheses
+
+A replay match is exact only for the stated generator, seed,
+distribution form and transform. Native API replay means the
+standardised sequence is the one the named library API consumes.
+Transform hypotheses apply a stated function to the generator
+uniform or normal sequence; they do not claim the library API
+works that way.
+
+Native exact forms in the search: Python `random.gauss` and
+`random.expovariate` and `random.random`; NumPy legacy
+`RandomState` normal, uniform, exponential and lognormal; NumPy
+PCG64 and PCG64DXSM normal, uniform and lognormal; R `rnorm`,
+`runif` and `rlnorm`; Java `nextGaussian` and `nextDouble`.
+Python `normalvariate` is a different algorithm and is not
+claimed. NumPy PCG exponential uses a ziggurat algorithm and R
+`rexp` uses an Ahrens-Dieter algorithm; neither is native exact
+replay here. Java and the seeded JavaScript generators have no
+native exponential API. For those combinations the search tests
+exponential transform hypotheses, `-log(1-U)` and `-log(U)`
+applied to the uniform sequence, and the report lists them in
+`unsupported_combinations`. A transform match shows the values
+follow that transform of that generator sequence. It does not
+show the library exponential API produced them.
+
+Discrete and shape distributions (integers, choice, permutation,
+binomial, Poisson, gamma, beta) are parameter-grid transform
+hypotheses, except Python `random.sample` and R `sample`
+permutation forms, which are searched in their native form for
+declared seeds. They are not claimed as native API replay in
+general.
+
+The seed replay object gives `stop_reason`: `complete` when the
+defined coverage finished, `decisive_match` when a decisive match
+stopped the search early, `budget_exhausted` when a hypothesis or
+time budget stopped it, and `not_run` when the check was disabled.
+`coverage_complete` is true only for `complete`.
+
+Figure extraction uncertainty is in axis units when
+`absolute_values` is true, and in normalised 0 to 1 axis fractions
+when it is false. `median_extraction_uncertainty` is the median
+nominal y uncertainty from pixel conversion. It is not a measured
+extraction error, and plot-area detection error can be larger.
+
+
+Near-match evidence is weak evidence. A near match is never an
+exact match and never stops the search decisively. For normal,
+uniform and exponential forms the maximum residual must be at
+most `max(2 * max(tolerance), 0.02 * abs(sigmaFit))` and the RMSE
+at most `max(2 * max(tolerance), 0.005 * abs(sigmaFit))`, where
+`tolerance` is the per-value rounding or extraction interval and
+`sigmaFit` is the fitted scale. For lognormal forms, fitted in log
+space, the limits are `max(1e-6, 0.02 * abs(sigmaFit))` and
+`max(1e-6, 0.005 * abs(sigmaFit))`. Reversed and sorted orders are
+not searched; values are searched as supplied, so a reversed or
+sorted column does not produce a replay alarm from order alone.
+
+`median_extraction_uncertainty` is the median of the per-point
+nominal y uncertainties. Each per-point uncertainty is a nominal
+1.5-pixel conversion interval: in axis units when
+`absolute_values` is true, in normalised 0 to 1 axis fractions
+when it is false. It is not a measured extraction error and does
+not include plot-area detection error.
 
 ## Scoring
 

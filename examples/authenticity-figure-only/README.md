@@ -19,3 +19,7 @@ Copy `.github/biotrace.yml` and `.github/workflows/biotrace.yml` into your
 repository. Change the figure path and the axis ranges to match your
 figure. If the axis ranges are missing and tick labels cannot be read,
 points are reported in relative axis coordinates and fewer tests run.
+
+Set `report.include_extracted_points: true` in the config to write the
+extracted points to a CSV next to the report. The example config shows
+the option with the default value `false`.

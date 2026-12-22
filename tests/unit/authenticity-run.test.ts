@@ -342,6 +342,16 @@ describe("authenticity config, labels, comment and schema", () => {
     };
     const validateReport = ajv.compile(reportSchema);
     expect(validateReport(fullReport), JSON.stringify(validateReport.errors)).toBe(true);
+    // Metadata evidence may carry a null statistic.
+    const metadataReport = JSON.parse(
+      fs.readFileSync(
+        path.join(repoRoot, "fixtures/authenticity/report-metadata-null-statistic.json"),
+        "utf-8",
+      ),
+    );
+    expect(validateReport(metadataReport), JSON.stringify(validateReport.errors)).toBe(
+      true,
+    );
     // An old report with no authenticity object still parses.
     const oldReport = { ...fullReport, authenticity: undefined };
     expect(validateReport(oldReport)).toBe(true);

@@ -178,7 +178,11 @@ function parseDelimitedText(text: string, format: string): ParsedTable {
   const cleaned = records.map((row) =>
     row.map((cell) => {
       const trimmed = cell.trim();
-      const stripped = trimmed.replace(/([0-9])(?:\*\*?|†|‡|[a-z])$/i, "$1");
+      // Footnote markers are stripped only from cells that are otherwise
+      // numeric, so identifier values such as sample IDs stay intact.
+      const stripped = /^-?\d+(?:[.,]\d+)?(?:\*\*?|†|‡|[a-z])$/i.test(trimmed)
+        ? trimmed.replace(/(?:\*\*?|†|‡|[a-z])$/i, "")
+        : trimmed;
       if (stripped !== trimmed) footnote++;
       return stripped;
     }),
@@ -1112,6 +1116,8 @@ export function parseNumeric(raw: string | null): number | null {
   if (!text || /^(na|n\/a|null|nan|none|\.|-|missing)$/i.test(text)) return null;
   const percent = text.endsWith("%");
   if (percent) text = text.slice(0, -1).trim();
+  if (/^-?\d+(?:[.,]\d+)?(?:\*\*?|†|‡|[a-z])$/i.test(text))
+    text = text.replace(/(?:\*\*?|†|‡|[a-z])$/i, "");
   if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(text)) text = text.replace(/,/g, "");
   else if (/^-?\d+,\d+$/.test(text)) text = text.replace(",", ".");
   const value = Number(text);
@@ -1199,12 +1205,37 @@ export function buildTable(
       inferred_type: inferType(h, raw, numeric, config.column_rules?.[h]?.type),
     };
   });
+  // Low-cardinality categorical columns from the file, selected or not, so
+  // group subsequences can be searched without splitting by unique IDs.
+  const groupColumns: TableColumn[] = [];
+  headers.forEach((h, i) => {
+    if (groupColumns.length >= 4) return;
+    const raw = rowIndexes.map((r) => rows[r]?.[i] ?? null);
+    const present = raw.filter((v) => v !== null && v !== "") as string[];
+    if (present.length < 8) return;
+    const counts = new Map<string, number>();
+    present.forEach((v) => counts.set(v, (counts.get(v) ?? 0) + 1));
+    if (counts.size < 2 || counts.size > 12) return;
+    if (counts.size > present.length / 3) return;
+    if ([...counts.values()].some((c) => c < 4)) return;
+    const numeric = raw.map(parseNumeric);
+    groupColumns.push({
+      name: h,
+      values: raw.map((v, j) => numeric[j] ?? v),
+      raw,
+      numeric,
+      decimal_places: raw.map((v) => (v === null ? null : decimalPlaces(v))),
+      inferred_type: inferType(h, raw, numeric, config.column_rules?.[h]?.type),
+    });
+  });
   return {
     id,
     path: filePath.split(path.sep).join("/"),
     format,
     sheet: parsed.sheet,
     columns,
+    file_columns: headers.length,
+    group_columns: groupColumns,
     row_count: rowIndexes.length,
     warnings: warnings.map(redactSecrets),
     metadata: Object.fromEntries(

@@ -1,0 +1,67 @@
+{
+  "authenticity": {
+    "calibrated_probability": null,
+    "checks_skipped": [],
+    "code_evidence": [],
+    "confounders_checked": [],
+    "confounders_not_checked": [],
+    "datasets": [],
+    "declared_origin": "measured",
+    "enabled": true,
+    "evidence": [
+      {
+        "code": "authenticity.metadata_figure_software",
+        "confounders_checked": ["metadata is easy to change"],
+        "contribution": 0,
+        "direction": "neutral",
+        "effect_size": null,
+        "explanation": "Figure metadata names creation software. This is weak evidence and does not affect the verdict on its own.",
+        "family": "metadata",
+        "figure_id": "figure-1",
+        "module": "metadata",
+        "p_value": null,
+        "q_value": null,
+        "sample_size": 1,
+        "statistic": null,
+        "test": "figure_software_string"
+      }
+    ],
+    "evidence_score": 0,
+    "evidence_total": 1,
+    "evidence_truncated": false,
+    "figures": [],
+    "findings": [],
+    "label": "authenticity:no-concern",
+    "limits_hit": [],
+    "manuscript_statistics": [],
+    "mode": "advisory",
+    "note": "Synthetic regression fixture. Evidence score is an evidence index from 0 to 100, not a probability.",
+    "recommended_next_evidence": [],
+    "schema_version": "1.0",
+    "score_label": "evidence_index",
+    "seed_replay": {
+      "best_match": null,
+      "coverage_complete": true,
+      "enabled": true,
+      "generators_tried": ["python_random"],
+      "hypotheses_counted": 1,
+      "searched_space": "synthetic fixture",
+      "seeds_tried": 1,
+      "truncated": false
+    },
+    "stability": "stable",
+    "verdict": "no_concern_detected"
+  },
+  "findings": [],
+  "generated_at": "2026-12-22T00:00:00.000Z",
+  "schema_version": "1.0",
+  "score": { "components": [], "reproducibility": 0 },
+  "status": "passed",
+  "summary": {
+    "blocking_findings": 0,
+    "claims_checked": 0,
+    "figures_checked": 1,
+    "files_checked": 0,
+    "findings": 1
+  }
+}

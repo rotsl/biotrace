@@ -170,6 +170,15 @@ describe("dataset ingestion", () => {
     const table = parse("group mean\ncontrol 1.25*\ntreatment 2.5†\n", "text_table");
     expect(table.rows[0]![1]).toBe("1.25");
   });
+  it("does not strip suffixes from sample IDs", () => {
+    const table = parse(
+      "sample_id,group,height\nA01C,cross,23.5\nA01S,self,17.375\n",
+      "csv",
+    );
+    expect(table.rows[0]![0]).toBe("A01C");
+    expect(table.rows[1]![0]).toBe("A01S");
+    expect(table.warnings.join(" ")).not.toContain("footnote");
+  });
   it("keeps raw text, decimal places and inferred types in the table model", () => {
     const parsed = parse("sample_id,value\nS1,1.250\nS2,2.500\n", "csv");
     const table = buildTable(
