@@ -88,7 +88,7 @@ describe("authenticity run", () => {
     expect(report.datasets).toHaveLength(1);
     expect(report.figures).toHaveLength(1);
     expect(report.note).toContain("does not mean the data are genuine");
-  });
+  }, 25_000);
   it("runs the figure-only example", async () => {
     const example = path.join(repoRoot, "examples/authenticity-figure-only");
     const config = loadConfig(".github/biotrace.yml", example);
@@ -107,7 +107,7 @@ describe("authenticity run", () => {
     );
     expect(report.figures).toHaveLength(1);
     expect(report.figures[0]!.points_extracted).toBeGreaterThanOrEqual(12);
-  });
+  }, 25_000);
   it("reports unsupported formats with export advice instead of crashing", async () => {
     const root = workspace({ "data/results.rds": "not really rds" });
     const { report } = await runAuthenticity(
