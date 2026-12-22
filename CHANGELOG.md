@@ -5,6 +5,18 @@ All notable changes to BioTrace are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-22
+
+### Added
+
+- Seed replay reports `coverage_fraction`, `series_searched` and
+  `series_available`. Series are searched by priority: whole columns
+  and figure series first, then group subsequences, half segments and
+  parity subsequences, with a cap of 16 series stated in
+  `searched_space`.
+- Reports carry an `attestation` object with the config hash, commit
+  SHA, report content hash and lineage output hashes for comparison.
+
 ## [1.3.0] - 2026-12-22
 
 - Improved authenticity replay reporting, coverage metadata and figure uncertainty documentation.
@@ -215,6 +227,7 @@ write` correctly set in the consuming workflow. Found by testing
 - CI's Node version bumped from 20 to 22 to match the `fs.promises.glob`
   requirement above.
 
+[1.4.0]: https://github.com/rotsl/biotrace/releases/tag/v1.4.0
 [1.3.0]: https://github.com/rotsl/biotrace/releases/tag/v1.3.0
 [1.2.0]: https://github.com/rotsl/biotrace/releases/tag/v1.2.0
 [1.1.0]: https://github.com/rotsl/biotrace/releases/tag/v1.1.0

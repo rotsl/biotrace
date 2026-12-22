@@ -67,6 +67,13 @@ export interface BioTraceReport {
   claims: ClaimResult[];
   lineage: LineageResult[];
   authenticity?: AuthenticityReport;
+  attestation?: {
+    config_path: string;
+    config_sha256: string | null;
+    commit_sha: string;
+    report_content_sha256: string;
+    output_hashes: Record<string, string | null>;
+  };
   ai: {
     enabled: boolean;
     status: string;

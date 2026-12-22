@@ -303,7 +303,8 @@ general.
 The seed replay object gives `stop_reason`: `complete` when the
 defined coverage finished, `decisive_match` when a decisive match
 stopped the search early, `budget_exhausted` when a hypothesis or
-time budget stopped it, and `not_run` when the check was disabled.
+time budget stopped it, `series_limit` when the cap left series
+unsearched, and `not_run` when the check was disabled.
 `coverage_complete` is true only for `complete`.
 
 Figure extraction uncertainty is in axis units when
@@ -331,6 +332,31 @@ nominal y uncertainties. Each per-point uncertainty is a nominal
 `absolute_values` is true, in normalised 0 to 1 axis fractions
 when it is false. It is not a measured extraction error and does
 not include plot-area detection error.
+
+
+## Reviewer use
+
+A reviewer can run BioTrace against a public repository or
+supplementary files without changing them. Point the config at the
+datasets, figures, manuscript and code supplied with the paper,
+set `integrity.enabled: true`, and read the report. The report
+states the verdict, the evidence, the seed replay coverage
+fraction and stop reason, and an attestation object with the
+config hash, commit SHA, report content hash and lineage output
+hashes. These hashes help compare the report with the stated config
+and outputs; they do not authenticate the report or verify the commit.
+The search covers at most 16 series. If more are available, the report
+marks coverage incomplete and states how many series were searched.
+To check the report content hash, remove the top-level `generated_at`
+and `attestation` fields and hash the UTF-8 bytes of compact
+`JSON.stringify()` output. Property order affects the hash.
+
+The check does not prove data are real, and it does not prove a
+paper is wrong. Exact seed replay shows values follow a stated
+generator hypothesis. Arithmetic feasibility evidence can identify
+reported numbers that cannot all hold. A missing lineage link can
+leave an output or claim untraceable to its inputs. Limited evidence
+may lead to `insufficient_evidence` or `manual_review_recommended`.
 
 ## Scoring
 

@@ -113,6 +113,9 @@ function emptyReport(config: IntegrityConfig): AuthenticityReport {
       best_match: null,
       truncated: false,
       coverage_complete: false,
+      coverage_fraction: 0,
+      series_searched: 0,
+      series_available: 0,
       stop_reason: "not_run",
       unsupported_combinations: [],
       searched_space: "not run",
@@ -839,6 +842,9 @@ export async function runAuthenticity(
           generators_tried: [],
           truncated: false,
           coverage_complete: false,
+          coverage_fraction: 0,
+          series_searched: 0,
+          series_available: 0,
           stop_reason: "not_run" as const,
           unsupported_combinations: [] as string[],
           searched_space: "seed replay disabled in config",
@@ -968,9 +974,11 @@ export async function runAuthenticity(
         direction: "neutral",
         contribution: 0,
         explanation: `Seed replay stopped before the defined coverage completed (${replay.hypotheses} hypotheses counted). A generator, seed or transform outside the searched space may have been used, so the absence of a replay match is not clean evidence. Searched space: ${replay.searched_space}.`,
-        confounders_checked: ["hypothesis and time budgets"],
+        confounders_checked: ["hypothesis and time budgets", "series limit"],
         explained_by:
-          "Raise seed_replay.maximum_hypotheses or time_budget_ms, or supply the analysis script and seed.",
+          replay.stop_reason === "series_limit"
+            ? "Check fewer columns or datasets per run, or supply the analysis script and seed."
+            : "Raise seed_replay.maximum_hypotheses or time_budget_ms, or supply the analysis script and seed.",
         details: {
           hypotheses_counted: replay.hypotheses,
           seeds_tried: replay.seeds_tried,
@@ -1221,6 +1229,9 @@ export async function runAuthenticity(
       best_match: replay.best,
       truncated: replay.truncated,
       coverage_complete: replay.coverage_complete,
+      coverage_fraction: replay.coverage_fraction,
+      series_searched: replay.series_searched,
+      series_available: replay.series_available,
       stop_reason: replay.stop_reason,
       unsupported_combinations: replay.unsupported_combinations,
       searched_space: replay.searched_space,

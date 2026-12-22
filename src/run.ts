@@ -39,6 +39,7 @@ import { sanitiseForAI } from "./ai/sanitise";
 import { loadConfig, ConfigurationError } from "./config/load";
 import { logWarning } from "./utils/logging";
 import { runAuthenticity } from "./integrity/index";
+import { sha256String, sha256WorkspaceFile } from "./utils/hashes";
 
 // action.yml's ai-provider always resolves to at least this single-element
 // list (its own default), so it can't be distinguished from "unset" here.
@@ -300,6 +301,30 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
       advisory_only: true,
       observations: aiObservations,
     },
+  };
+  const hashWorkspaceFile = (filePath: string): string | null => {
+    try {
+      return sha256WorkspaceFile(filePath, workspace);
+    } catch (error) {
+      logWarning(
+        `Could not hash ${filePath}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    }
+  };
+  const outputHashes: Record<string, string | null> = Object.create(null);
+  for (const entry of config.lineage ?? [])
+    for (const output of entry.outputs ?? [])
+      outputHashes[output] = hashWorkspaceFile(output);
+  const reportContent: Partial<BioTraceReport> = { ...report };
+  delete reportContent.generated_at;
+  delete reportContent.attestation;
+  report.attestation = {
+    config_path: inputs.config,
+    config_sha256: hashWorkspaceFile(inputs.config),
+    commit_sha: process.env.GITHUB_SHA ?? "",
+    report_content_sha256: sha256String(JSON.stringify(reportContent)),
+    output_hashes: outputHashes,
   };
   writeReport(report, inputs.reportPath, workspace);
   core.setOutput("status", status);

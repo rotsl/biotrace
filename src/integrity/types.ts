@@ -266,7 +266,11 @@ export interface AuthenticityReport {
     best_match: SeedReplayBest | null;
     truncated: boolean;
     coverage_complete?: boolean;
-    stop_reason?: "complete" | "decisive_match" | "budget_exhausted" | "not_run";
+    coverage_fraction?: number;
+    series_searched?: number;
+    series_available?: number;
+    stop_reason?:
+      "complete" | "decisive_match" | "budget_exhausted" | "series_limit" | "not_run";
     unsupported_combinations?: string[];
     searched_space: string;
   };

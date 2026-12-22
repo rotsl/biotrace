@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
+import * as crypto from "node:crypto";
 import * as core from "@actions/core";
 import type { ActionInputs } from "../../src/inputs";
 
@@ -46,6 +47,7 @@ function resetFakeOctokit(changedFiles: string[] = []): void {
 }
 
 import { run } from "../../src/run";
+import { sha256WorkspaceFile } from "../../src/utils/hashes";
 
 const ENV_KEYS = [
   "GITHUB_WORKSPACE",
@@ -123,6 +125,31 @@ afterEach(() => {
 });
 
 describe("run() — deterministic only (no GitHub token)", () => {
+  it("hashes workspace files without following paths outside the workspace", () => {
+    const data = Buffer.alloc(150000, 42);
+    fs.writeFileSync(path.join(tmpDir, "data.bin"), data);
+    expect(sha256WorkspaceFile("data.bin", tmpDir)).toBe(
+      `sha256:${crypto.createHash("sha256").update(data).digest("hex")}`,
+    );
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), "bt-hash-outside-"));
+    const externalFile = path.join(outside, "external.bin");
+    const link = path.join(tmpDir, "external-link");
+    try {
+      fs.writeFileSync(externalFile, data);
+      fs.symlinkSync(externalFile, link);
+      expect(() => sha256WorkspaceFile(externalFile, tmpDir)).toThrow(
+        "Path escapes workspace",
+      );
+      expect(() => sha256WorkspaceFile("external-link", tmpDir)).toThrow(
+        "Path escapes workspace",
+      );
+    } finally {
+      fs.unlinkSync(link);
+      fs.unlinkSync(externalFile);
+      fs.rmdirSync(outside);
+    }
+  });
+
   it("validates metadata, writes a report, and reports passed status", async () => {
     writeConfig(
       [
@@ -152,6 +179,17 @@ describe("run() — deterministic only (no GitHub token)", () => {
       fs.readFileSync(path.join(tmpDir, "biotrace-report.json"), "utf-8"),
     );
     expect(written.status).toBe("passed");
+    const { generated_at, attestation, ...content } = written;
+    expect(generated_at).toBeTruthy();
+    expect(attestation.config_sha256).toBe(
+      `sha256:${crypto
+        .createHash("sha256")
+        .update(fs.readFileSync(path.join(tmpDir, ".github", "biotrace.yml")))
+        .digest("hex")}`,
+    );
+    expect(attestation.report_content_sha256).toBe(
+      `sha256:${crypto.createHash("sha256").update(JSON.stringify(content)).digest("hex")}`,
+    );
   });
 
   it("fails the run when a blocking finding is present", async () => {

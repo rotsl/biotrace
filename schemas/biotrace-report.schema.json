@@ -128,6 +128,11 @@
         }
       }
     },
+    "attestation": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Hashes for comparing the report with its config and lineage outputs, plus the stated commit SHA. These values do not authenticate the report. The report content hash excludes generated_at and the attestation object itself."
+    },
     "authenticity": {
       "type": "object",
       "additionalProperties": true,
@@ -237,10 +242,28 @@
             "coverage_complete": {
               "type": "boolean"
             },
+            "coverage_fraction": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Fraction of the defined seed replay search space across available series counted before stopping. At most 16 series are selected. 1 when this coverage is complete."
+            },
+            "series_searched": {
+              "type": "integer"
+            },
+            "series_available": {
+              "type": "integer"
+            },
             "stop_reason": {
               "type": "string",
-              "enum": ["complete", "decisive_match", "budget_exhausted", "not_run"],
-              "description": "Why seed replay stopped: defined coverage complete, a decisive match stopped the search, a hypothesis or time budget was exhausted, or the check did not run."
+              "enum": [
+                "complete",
+                "decisive_match",
+                "budget_exhausted",
+                "series_limit",
+                "not_run"
+              ],
+              "description": "Why seed replay stopped: defined coverage complete, a decisive match stopped the search, a hypothesis or time budget was exhausted, the series limit was reached, or the check did not run."
             },
             "unsupported_combinations": {
               "type": "array",

@@ -337,7 +337,10 @@ export interface SeedReplayResult {
   generators_tried: string[];
   truncated: boolean;
   coverage_complete: boolean;
-  stop_reason: "complete" | "decisive_match" | "budget_exhausted";
+  coverage_fraction: number;
+  series_searched: number;
+  series_available: number;
+  stop_reason: "complete" | "decisive_match" | "budget_exhausted" | "series_limit";
   unsupported_combinations: string[];
   searched_space: string;
 }
@@ -397,9 +400,19 @@ export function runSeedReplay(
   let decisiveStop = false;
   let best: (SeedReplayBest & { raw_bits: number }) | null = null;
   const generatorsTried = new Set<string>();
-  const usable = seriesList
+  const seriesPriority = (s: ReplaySeries): number =>
+    s.subsequence === "whole column" ||
+    s.subsequence?.startsWith("whole table") ||
+    s.source === "figure"
+      ? 0
+      : s.subsequence?.includes(" = ")
+        ? 1
+        : s.subsequence?.includes("half")
+          ? 2
+          : 3;
+  const eligible: ReplaySeries[] = seriesList
     .filter((s) => s.values.length >= 4)
-    .slice(0, 24)
+    .sort((a, b) => seriesPriority(a) - seriesPriority(b))
     .map((s) => ({
       ...s,
       values: s.values.slice(0, 100),
@@ -407,6 +420,42 @@ export function runSeedReplay(
       uncertainties: s.uncertainties?.slice(0, 100),
       row_positions: s.row_positions?.slice(0, 100),
     }));
+  const seriesAvailable = eligible.length;
+  const usable = eligible.slice(0, 16);
+  const searchedSeries = new Set<ReplaySeries>();
+  const legacyBySeries = new Map(
+    eligible.map((series) => [series, legacyHypothesesFor(series)]),
+  );
+  const affinePlanWeight = seedPlan.reduce(
+    (total, plan) =>
+      total + plan.generators.length * (plan.offsets.length + (plan.declared ? 2 : 0)),
+    0,
+  );
+  const legacyPlanWeight = seedPlan.reduce(
+    (total, plan) =>
+      total +
+      (plan.tier === "range"
+        ? 0
+        : plan.generators.length * (plan.offsets.length + (plan.declared ? 2 : 0))),
+    0,
+  );
+  const plannedFor = (seriesList: ReplaySeries[]): number =>
+    seriesList.reduce((total, series) => {
+      let affineKinds = 0;
+      if (series.values.length >= 8) {
+        affineKinds = 2;
+        if (series.values.every((v) => v >= 0)) affineKinds += 2;
+        if (series.values.every((v) => v > 0)) affineKinds += 1;
+      }
+      return (
+        total +
+        affineKinds * affinePlanWeight +
+        (legacyBySeries.get(series)?.length ?? 0) * 3 * legacyPlanWeight
+      );
+    }, 0);
+  const plannedHypotheses = plannedFor(eligible);
+  const selectedHypotheses = plannedFor(usable);
+  let coveredHypotheses = 0;
   const overBudget = (): boolean => {
     if (hypotheses > options.maximumHypotheses) return true;
     if (hypotheses % 2000 < 50 && Date.now() - start > options.timeBudgetMs) return true;
@@ -486,6 +535,8 @@ export function runSeedReplay(
                     truncated = true;
                     break affine;
                   }
+                  coveredHypotheses += 1;
+                  searchedSeries.add(series);
                   const target = series.values;
                   const z = target.map((_, i) => zFull[offset + stride * i]!);
                   if (z.some((v) => v === undefined || !Number.isFinite(v))) continue;
@@ -537,7 +588,7 @@ export function runSeedReplay(
   let legacyRangeTruncated = false;
   if (!truncated) {
     legacy: for (const series of usable) {
-      const hyps = legacyHypothesesFor(series);
+      const hyps = legacyBySeries.get(series)!;
       if (!hyps.length) continue;
       const places = Math.min(6, modePlaces(series));
       const interval = 10 ** -places;
@@ -566,6 +617,8 @@ export function runSeedReplay(
                     else truncated = true;
                     break legacy;
                   }
+                  if (plan.tier !== "range") coveredHypotheses += 3;
+                  searchedSeries.add(series);
                   const target = series.values;
                   if (!baseGen) continue;
                   const needed = offset + stride * (target.length - 1) + 1;
@@ -679,6 +732,10 @@ export function runSeedReplay(
       net_bits: Math.round((raw_bits - Math.log2(Math.max(1, hypotheses))) * 10) / 10,
     };
   }
+  const budgetStopped =
+    truncated || (legacyRangeTruncated && coveredHypotheses < selectedHypotheses);
+  const seriesLimitHit = seriesAvailable > usable.length;
+  if (coveredHypotheses < plannedHypotheses || seriesLimitHit) truncated = true;
   const coverageComplete = !truncated;
   return {
     best: bestOut,
@@ -687,11 +744,23 @@ export function runSeedReplay(
     generators_tried: [...generatorsTried],
     truncated,
     coverage_complete: coverageComplete,
+    coverage_fraction:
+      plannedHypotheses === 0
+        ? seriesLimitHit
+          ? 0
+          : 1
+        : coveredHypotheses / plannedHypotheses,
+    series_searched: searchedSeries.size,
+    series_available: seriesAvailable,
     stop_reason: decisiveStop
       ? "decisive_match"
-      : truncated
+      : budgetStopped
         ? "budget_exhausted"
-        : "complete",
+        : seriesLimitHit
+          ? "series_limit"
+          : truncated
+            ? "budget_exhausted"
+            : "complete",
     unsupported_combinations: [
       "numpy_pcg64 exponential native API (ziggurat)",
       "numpy_pcg64dxsm exponential native API (ziggurat)",
@@ -703,13 +772,17 @@ export function runSeedReplay(
       `affine standardised-sequence replay (normal, uniform, exponential, lognormal) plus legacy grid hypotheses (integers, choice, permutation, binomial, Poisson, gamma, beta); ` +
       `declared seeds ${options.declaredSeeds.join(", ") || "none"} with offsets and strides, values as supplied; common seeds ${options.commonSeeds ? "on" : "off"}; ` +
       `range ${options.searchFrom} to ${options.searchTo} at offset 0; priority generators for range search, all listed generators for declared and common seeds; ` +
-      `whole columns, group subsequences and parity subsequences` +
+      `whole columns, group subsequences and parity subsequences; series searched ${searchedSeries.size} of ${seriesAvailable} by priority (whole, group, half, parity), cap 16` +
       (decisiveStop
         ? "; search stopped after a decisive match"
-        : truncated
+        : budgetStopped
           ? "; search stopped at a budget before the defined coverage completed"
-          : legacyRangeTruncated
-            ? "; defined coverage complete; legacy grid range search stopped at the hypothesis budget"
-            : "; defined coverage complete"),
+          : seriesLimitHit
+            ? "; search stopped at the series limit before all available series were searched"
+            : truncated
+              ? "; search stopped at a budget before the defined coverage completed"
+              : legacyRangeTruncated
+                ? "; defined coverage complete; legacy grid range search stopped at the hypothesis budget"
+                : "; defined coverage complete"),
   };
 }

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/BioTrace-v1.3.0-green" alt="BioTrace version" />
+  <img src="https://img.shields.io/badge/BioTrace-v1.4.0-green" alt="BioTrace version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" />
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933" alt="Node.js 22+" />
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6" alt="TypeScript strict" />
@@ -60,6 +60,27 @@ BioTrace detects this class of problems automatically, on every pull request, be
 | **Security**                 | Path traversal protection, secret redaction, no untrusted code execution |
 
 ---
+
+## Reviewer use
+
+A reviewer can run BioTrace against a public repository or
+supplementary files without changing them. Point the config at the
+datasets, figures, manuscript and code supplied with the paper,
+set `integrity.enabled: true`, and read the report. The report
+states the verdict, the evidence, the seed replay coverage
+fraction and stop reason, and an attestation object with the
+config hash, commit SHA, report content hash and lineage output
+hashes. These hashes help compare the report with the stated config
+and outputs; they do not authenticate the report or verify the commit.
+The search covers at most 16 series. If more are available, the report
+marks coverage incomplete and states how many series were searched.
+
+The check does not prove data are real, and it does not prove a
+paper is wrong. Exact seed replay shows values follow a stated
+generator hypothesis. Arithmetic feasibility evidence can identify
+reported numbers that cannot all hold. A missing lineage link can
+leave an output or claim untraceable to its inputs. Limited evidence
+may lead to `insufficient_evidence` or `manual_review_recommended`.
 
 ## Documentation
 

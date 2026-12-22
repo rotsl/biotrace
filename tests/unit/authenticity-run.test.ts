@@ -82,9 +82,9 @@ describe("authenticity run", () => {
       example,
       path.join(os.tmpdir(), "biotrace-report.json"),
     );
-    expect(["no_concern_detected", "manual_review_recommended"]).toContain(
-      report.verdict,
-    );
+    expect(report.seed_replay?.stop_reason).toBe("series_limit");
+    expect(report.seed_replay?.coverage_complete).toBe(false);
+    expect(report.verdict).toBe("insufficient_evidence");
     expect(report.datasets).toHaveLength(1);
     expect(report.figures).toHaveLength(1);
     expect(report.note).toContain("does not mean the data are genuine");
