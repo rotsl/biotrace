@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/BioTrace-v1.1.0-green" alt="BioTrace version" />
+  <img src="https://img.shields.io/badge/BioTrace-v1.2.0-green" alt="BioTrace version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" />
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933" alt="Node.js 22+" />
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6" alt="TypeScript strict" />
@@ -52,6 +52,7 @@ BioTrace detects this class of problems automatically, on every pull request, be
 | **Lineage tracing**          | Detects stale outputs, untraceable results, outdated claims              |
 | **Numerical claims**         | Verify manuscript claims against CSV/TSV evidence files                  |
 | **Figure provenance**        | Sidecar `.biotrace.json` provenance with hash verification               |
+| **Data authenticity**        | Opt-in check against the declared data origin                            |
 | **Reproducibility score**    | Transparent weighted scoring (0–100)                                     |
 | **PR labels**                | Auto-managed, namespaced, exclusive-group labels                         |
 | **Persistent comment**       | One updated PR comment, never spammed                                    |
@@ -65,11 +66,11 @@ BioTrace detects this class of problems automatically, on every pull request, be
 Full user-facing documentation is published at
 **[rotsl.github.io/biotrace](https://rotsl.github.io/biotrace/)**: Quick
 Start, Configuration Reference, Labels Reference, Outputs & Inputs,
-Security & Privacy, and Troubleshooting. This README covers the same
-ground for anyone browsing the repository directly. The docs site is
-built with [MkDocs](https://www.mkdocs.org/) from the `docs/` directory
-and deploys via the manually-triggered "Deploy docs" workflow (see
-[CONTRIBUTING.md](CONTRIBUTING.md)).
+Security & Privacy, Troubleshooting, and the full Data Authenticity
+guide. This README covers setup and the main configuration options.
+The docs site is built with [MkDocs](https://www.mkdocs.org/) from the
+`docs/` directory and deploys via the manually-triggered "Deploy docs"
+workflow (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ---
 
@@ -232,6 +233,7 @@ table.
 | `labels`          | object  | ❌       | see defaults | Label creation and colours              |
 | `comment`         | object  | ❌       | see defaults | PR comment behaviour                    |
 | `ai`              | object  | ❌       | see defaults | AI provider configuration               |
+| `integrity`       | object  | ❌       | disabled     | Data authenticity check configuration   |
 
 ### Metadata file
 
@@ -394,47 +396,95 @@ Components marked "not applicable" do not reduce the score. The result is an int
 
 ---
 
+## Data authenticity check
+
+The authenticity check is off by default. Set `integrity.enabled: true`
+to examine named datasets, figures, manuscripts and code. The check
+looks for patterns that can appear in generated, copied or hand-written
+values, then compares the evidence with the declared origin. A declared
+simulation that replays from its seed is reported as consistent; a seed
+by itself is not evidence.
+
+Add an `integrity` block to your version-1 `.github/biotrace.yml` and
+point it at the columns you want checked. A minimal config looks like
+this:
+
+```yaml
+version: 1
+integrity:
+  enabled: true
+  mode: advisory
+  declared_origin: measured
+  datasets:
+    - id: assay-results
+      path: data/assay_results.csv
+      columns:
+        include: [concentration]
+```
+
+`advisory` is the default and reports findings as informational.
+`warning` and `error` allow stronger findings to raise severity; the
+Action's `fail-on` input still determines whether a finding fails the
+run. The authenticity score is separate from the reproducibility score.
+
+The check cannot prove that data are real. A result of
+`no_concern_detected` means the checks that could run found nothing.
+The evidence score is an index from 0 to 100, not a probability. See
+[docs/authenticity.md](docs/authenticity.md) for the config reference,
+supported formats, verdict meanings, seed replay, scoring, confounders
+and limits. Example configs are in `examples/authenticity-measured`,
+`examples/authenticity-simulation` and
+`examples/authenticity-figure-only`. The data and figures in those
+examples are synthetic and are labelled synthetic.
+
+---
+
 ## Label Reference
 
 BioTrace creates and manages these labels:
 
-| Label                        | Colour | Purpose                         |
-| ---------------------------- | ------ | ------------------------------- |
-| `biotrace:checking`          | Blue   | Currently running               |
-| `biotrace:passed`            | Green  | All checks passed               |
-| `biotrace:warning`           | Amber  | Warnings found                  |
-| `biotrace:blocked`           | Red    | Blocking findings               |
-| `biotrace:manual-review`     | Purple | Manual review needed            |
-| `data:changed`               | Blue   | Data files changed              |
-| `data:valid`                 | Green  | Data files validated            |
-| `data:invalid`               | Red    | Data validation failed          |
-| `data:unexpected-loss`       | Red    | Unexpected data loss            |
-| `metadata:valid`             | Green  | Metadata validated              |
-| `metadata:warning`           | Amber  | Metadata warnings               |
-| `metadata:mismatch`          | Amber  | Metadata value mismatch         |
-| `metadata:missing`           | Red    | Required metadata missing       |
-| `metadata:duplicate-samples` | Red    | Duplicate IDs detected          |
-| `reproducibility:strong`     | Green  | Score ≥ 80                      |
-| `reproducibility:partial`    | Amber  | Score 50–79                     |
-| `reproducibility:weak`       | Red    | Score < 50                      |
-| `reproducibility:regression` | Red    | Score decreased                 |
-| `claim:verified`             | Green  | Claim verified                  |
-| `claim:stale`                | Amber  | Claim may be stale              |
-| `claim:unsupported`          | Red    | Claim unsupported               |
-| `claim:manual-review`        | Purple | Claim needs review              |
-| `results:verified`           | Green  | Results traceable               |
-| `results:changed`            | Blue   | Results changed                 |
-| `results:untraceable`        | Amber  | Results untraceable             |
-| `figure:verified`            | Green  | Figure provenance verified      |
-| `figure:stale`               | Amber  | Figure may be stale             |
-| `figure:missing`             | Red    | Figure missing                  |
-| `figure:provenance-missing`  | Amber  | Provenance missing              |
-| `ai:reviewed`                | Purple | AI observations provided        |
-| `ai:suggestion`              | Purple | AI suggestion                   |
-| `ai:unavailable`             | Amber  | AI unavailable (non-blocking)   |
-| `ai:manual-verification`     | Purple | AI suggests manual verification |
+| Label                                | Colour | Purpose                         |
+| ------------------------------------ | ------ | ------------------------------- |
+| `biotrace:checking`                  | Blue   | Currently running               |
+| `biotrace:passed`                    | Green  | All checks passed               |
+| `biotrace:warning`                   | Amber  | Warnings found                  |
+| `biotrace:blocked`                   | Red    | Blocking findings               |
+| `biotrace:manual-review`             | Purple | Manual review needed            |
+| `data:changed`                       | Blue   | Data files changed              |
+| `data:valid`                         | Green  | Data files validated            |
+| `data:invalid`                       | Red    | Data validation failed          |
+| `data:unexpected-loss`               | Red    | Unexpected data loss            |
+| `metadata:valid`                     | Green  | Metadata validated              |
+| `metadata:warning`                   | Amber  | Metadata warnings               |
+| `metadata:mismatch`                  | Amber  | Metadata value mismatch         |
+| `metadata:missing`                   | Red    | Required metadata missing       |
+| `metadata:duplicate-samples`         | Red    | Duplicate IDs detected          |
+| `reproducibility:strong`             | Green  | Score ≥ 80                      |
+| `reproducibility:partial`            | Amber  | Score 50–79                     |
+| `reproducibility:weak`               | Red    | Score < 50                      |
+| `reproducibility:regression`         | Red    | Score decreased                 |
+| `claim:verified`                     | Green  | Claim verified                  |
+| `claim:stale`                        | Amber  | Claim may be stale              |
+| `claim:unsupported`                  | Red    | Claim unsupported               |
+| `claim:manual-review`                | Purple | Claim needs review              |
+| `results:verified`                   | Green  | Results traceable               |
+| `results:changed`                    | Blue   | Results changed                 |
+| `results:untraceable`                | Amber  | Results untraceable             |
+| `figure:verified`                    | Green  | Figure provenance verified      |
+| `figure:stale`                       | Amber  | Figure may be stale             |
+| `figure:missing`                     | Red    | Figure missing                  |
+| `figure:provenance-missing`          | Amber  | Provenance missing              |
+| `ai:reviewed`                        | Purple | AI observations provided        |
+| `ai:suggestion`                      | Purple | AI suggestion                   |
+| `ai:unavailable`                     | Amber  | AI unavailable (non-blocking)   |
+| `ai:manual-verification`             | Purple | AI suggests manual verification |
+| `authenticity:no-concern`            | Green  | Authenticity no concern         |
+| `authenticity:manual-review`         | Purple | Authenticity manual review      |
+| `authenticity:synthetic-pattern`     | Amber  | Authenticity pattern            |
+| `authenticity:inconsistent`          | Red    | Authenticity inconsistent       |
+| `authenticity:insufficient-evidence` | Blue   | Authenticity insufficient       |
 
-Exclusive label groups ensure only one overall status and one reproducibility label remain at a time.
+Exclusive label groups ensure only one overall status, one reproducibility label and one authenticity label remain at a time.
 
 ---
 
@@ -447,6 +497,8 @@ Exclusive label groups ensure only one overall status and one reproducibility la
 | `report-path`             | Path to the JSON report                 |
 | `findings-count`          | Total findings                          |
 | `blocking-findings-count` | Findings at or above `fail-on` severity |
+| `authenticity-verdict`    | Authenticity verdict, or `disabled`     |
+| `authenticity-score`      | Authenticity evidence score 0-100       |
 
 ---
 

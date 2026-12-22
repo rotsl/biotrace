@@ -1,6 +1,6 @@
 {
   "name": "biotrace",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Trace biological results from data and code to figures and scientific claims",
   "main": "dist/index.js",
   "scripts": {
@@ -12,9 +12,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:integrity:coverage": "vitest run --config vitest.integrity.config.ts --coverage",
     "check-dist": "npm run build && git diff --exit-code -- dist",
     "validate:schemas": "node scripts/validate-schemas.mjs",
-    "all": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run check-dist"
+    "all": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run test:integrity:coverage && npm run build && npm run check-dist"
   },
   "keywords": [
     "github-action",

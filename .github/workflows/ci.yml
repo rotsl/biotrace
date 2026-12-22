@@ -49,6 +49,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:coverage
+      - run: npm run test:integrity:coverage
       - run: npm run validate:schemas
 
   build:

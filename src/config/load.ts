@@ -88,6 +88,25 @@ function mergeWithDefaults(parsed: Record<string, unknown>): BioTraceConfig {
       ...DEFAULT_CONFIG.comment!,
       ...(parsed.comment as Record<string, unknown>),
     };
+  if (parsed.integrity) {
+    const integrity = parsed.integrity as Record<string, unknown>;
+    config.integrity = {
+      ...DEFAULT_CONFIG.integrity!,
+      ...integrity,
+      seed_replay: {
+        ...DEFAULT_CONFIG.integrity!.seed_replay,
+        ...((integrity.seed_replay as Record<string, unknown>) ?? {}),
+      },
+      limits: {
+        ...DEFAULT_CONFIG.integrity!.limits,
+        ...((integrity.limits as Record<string, unknown>) ?? {}),
+      },
+      report: {
+        ...DEFAULT_CONFIG.integrity!.report,
+        ...((integrity.report as Record<string, unknown>) ?? {}),
+      },
+    } as BioTraceConfig["integrity"];
+  }
   if (parsed.ai) {
     config.ai = { ...DEFAULT_CONFIG.ai!, ...(parsed.ai as Record<string, unknown>) };
     const ns = (parsed.ai as Record<string, unknown>).never_send as string[] | undefined;

@@ -9,6 +9,8 @@
 | `report-path`             | Path to the JSON report                 |
 | `findings-count`          | Total findings                          |
 | `blocking-findings-count` | Findings at or above `fail-on` severity |
+| `authenticity-verdict`    | Authenticity verdict, or `disabled`     |
+| `authenticity-score`      | Authenticity evidence score 0-100       |
 
 ## Action inputs
 

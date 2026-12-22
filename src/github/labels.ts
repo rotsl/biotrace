@@ -71,6 +71,31 @@ export const REQUIRED_LABELS: LabelDefinition[] = [
     color: "8250df",
     description: "AI manual verification",
   },
+  {
+    name: "authenticity:no-concern",
+    color: "1f883d",
+    description: "Authenticity no concern detected",
+  },
+  {
+    name: "authenticity:manual-review",
+    color: "8250df",
+    description: "Authenticity manual review",
+  },
+  {
+    name: "authenticity:synthetic-pattern",
+    color: "bf8700",
+    description: "Authenticity synthetic pattern",
+  },
+  {
+    name: "authenticity:inconsistent",
+    color: "d1242f",
+    description: "Authenticity inconsistent with declared origin",
+  },
+  {
+    name: "authenticity:insufficient-evidence",
+    color: "0969da",
+    description: "Authenticity insufficient evidence",
+  },
 ];
 export const EXCLUSIVE_GROUPS = [
   [
@@ -85,6 +110,13 @@ export const EXCLUSIVE_GROUPS = [
     "reproducibility:partial",
     "reproducibility:weak",
     "reproducibility:regression",
+  ],
+  [
+    "authenticity:no-concern",
+    "authenticity:manual-review",
+    "authenticity:synthetic-pattern",
+    "authenticity:inconsistent",
+    "authenticity:insufficient-evidence",
   ],
 ];
 function pf(n: string, prefix: string): string {

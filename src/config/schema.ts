@@ -117,6 +117,146 @@ const Ai = z.object({
   maximum_patch_bytes: z.number().int().positive().optional(),
   never_send: z.array(z.string()).optional(),
 });
+
+const Origin = z.enum([
+  "measured",
+  "simulated",
+  "synthetic",
+  "derived",
+  "mixed",
+  "unknown",
+]);
+const Transformation = z.enum([
+  "rounded",
+  "averaged",
+  "normalised",
+  "log_transformed",
+  "imputed",
+  "censored",
+  "winsorised",
+  "percentage",
+  "compositional",
+  "calibrated",
+]);
+const ColumnRule = z.object({
+  type: z
+    .enum([
+      "continuous",
+      "integer",
+      "count",
+      "percentage",
+      "proportion",
+      "likert",
+      "binary",
+      "categorical",
+      "date",
+      "identifier",
+    ])
+    .optional(),
+  minimum: z.number().optional(),
+  maximum: z.number().optional(),
+  resolution: z.number().positive().optional(),
+  integer_step: z.number().positive().optional(),
+  scale_minimum: z.number().optional(),
+  scale_maximum: z.number().optional(),
+  unit: z.string().optional(),
+});
+const Axis = z.object({
+  scale: z.enum(["linear", "log10", "log2", "ln"]).optional(),
+  minimum: z.number().optional(),
+  maximum: z.number().optional(),
+  label: z.string().optional(),
+  pixel_minimum: z.number().optional(),
+  pixel_maximum: z.number().optional(),
+});
+const IntegrityDataset = z.object({
+  id: z.string().min(1).optional(),
+  path: z.string().min(1).optional(),
+  glob: z.string().min(1).optional(),
+  format: z.string().optional(),
+  sheet: z.string().optional(),
+  id_column: z.string().optional(),
+  group_by: z.array(z.string()).optional(),
+  columns: z
+    .object({
+      include: z.array(z.string()).optional(),
+      exclude: z.array(z.string()).optional(),
+    })
+    .optional(),
+  column_rules: z.record(z.string(), ColumnRule).optional(),
+  transformations: z.array(Transformation).optional(),
+  expected_rows: z.number().int().nonnegative().optional(),
+  declared_origin: Origin.optional(),
+  profile: z.string().optional(),
+});
+const IntegrityFigure = z.object({
+  id: z.string().min(1).optional(),
+  path: z.string().min(1).optional(),
+  glob: z.string().min(1).optional(),
+  type: z.string().optional(),
+  declared_origin: Origin.optional(),
+  compare_to: z
+    .object({
+      dataset: z.string().min(1),
+      x_column: z.string().optional(),
+      y_column: z.string().optional(),
+      group_column: z.string().optional(),
+    })
+    .optional(),
+  x_axis: Axis.optional(),
+  y_axis: Axis.optional(),
+  panels: z
+    .array(
+      z.object({
+        label: z.string().optional(),
+        x_axis: Axis.optional(),
+        y_axis: Axis.optional(),
+      }),
+    )
+    .optional(),
+});
+const PathOrGlob = z.object({
+  path: z.string().min(1).optional(),
+  glob: z.string().min(1).optional(),
+});
+const Integrity = z.object({
+  enabled: z.boolean().optional(),
+  mode: z.enum(["advisory", "warning", "error"]).optional(),
+  declared_origin: Origin.optional(),
+  datasets: z.array(IntegrityDataset).optional(),
+  figures: z.array(IntegrityFigure).optional(),
+  manuscripts: z.array(PathOrGlob).optional(),
+  code: z.array(PathOrGlob).optional(),
+  seed_replay: z
+    .object({
+      enabled: z.boolean().optional(),
+      declared_seeds: z.array(z.number().int()).optional(),
+      common_seeds: z.boolean().optional(),
+      search_from: z.number().int().optional(),
+      search_to: z.number().int().optional(),
+      maximum_hypotheses: z.number().int().positive().optional(),
+      time_budget_ms: z.number().int().positive().optional(),
+      generators: z.array(z.string()).optional(),
+    })
+    .optional(),
+  limits: z
+    .object({
+      maximum_file_bytes: z.number().int().positive().optional(),
+      maximum_rows: z.number().int().positive().optional(),
+      maximum_columns: z.number().int().positive().optional(),
+      maximum_figure_pixels: z.number().int().positive().optional(),
+      maximum_total_ms: z.number().int().positive().optional(),
+      maximum_dataset_ms: z.number().int().positive().optional(),
+      maximum_figure_ms: z.number().int().positive().optional(),
+    })
+    .optional(),
+  report: z
+    .object({
+      include_extracted_points: z.boolean().optional(),
+      include_example_values: z.boolean().optional(),
+    })
+    .optional(),
+});
 export const BioTraceConfigSchema = z
   .object({
     version: z.literal(1),
@@ -148,5 +288,6 @@ export const BioTraceConfigSchema = z
     labels: Lab.optional(),
     comment: Com.optional(),
     ai: Ai.optional(),
+    integrity: Integrity.optional(),
   })
   .strict();

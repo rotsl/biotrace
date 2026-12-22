@@ -74,7 +74,11 @@ outputs:
     description: Number of findings.
   blocking-findings-count:
     description: Number of findings at or above the configured failure severity.
+  authenticity-verdict:
+    description: Data authenticity verdict, or disabled when the integrity check is off.
+  authenticity-score:
+    description: Data authenticity evidence score from 0 to 100, or 0 when disabled.
 
 runs:
-  using: node20
+  using: node24
   main: dist/index.js

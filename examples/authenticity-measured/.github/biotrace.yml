@@ -1,0 +1,42 @@
+version: 1
+integrity:
+  enabled: true
+  mode: advisory
+  declared_origin: measured
+  datasets:
+    - id: elisa-results
+      path: data/elisa_results.csv
+      format: auto
+      id_column: sample_id
+      group_by: [condition]
+      columns:
+        include: [concentration, absorbance]
+      column_rules:
+        absorbance:
+          type: continuous
+          minimum: 0
+          resolution: 0.001
+        concentration:
+          type: continuous
+          minimum: 0
+      expected_rows: 48
+  figures:
+    - id: figure-2
+      path: figures/figure_2.svg
+      type: scatter
+      declared_origin: measured
+      compare_to:
+        dataset: elisa-results
+        x_column: concentration
+        y_column: absorbance
+        group_column: condition
+      x_axis:
+        scale: linear
+        minimum: 0
+        maximum: 100
+        label: Concentration
+      y_axis:
+        scale: linear
+        minimum: 0
+        maximum: 2
+        label: Absorbance

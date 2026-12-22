@@ -1,3 +1,4 @@
+import type { AuthenticityReport } from "../integrity/types";
 export type Severity = "info" | "warning" | "error";
 export type ModuleName =
   | "metadata"
@@ -8,7 +9,8 @@ export type ModuleName =
   | "figure"
   | "reproducibility"
   | "ai"
-  | "security";
+  | "security"
+  | "authenticity";
 export interface Finding {
   id: string;
   module: ModuleName;
@@ -64,6 +66,7 @@ export interface BioTraceReport {
   findings: Finding[];
   claims: ClaimResult[];
   lineage: LineageResult[];
+  authenticity?: AuthenticityReport;
   ai: {
     enabled: boolean;
     status: string;

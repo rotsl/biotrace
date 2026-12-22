@@ -5,7 +5,21 @@ All notable changes to BioTrace are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-22
+
+### Added
+
+- Opt-in data authenticity check under the `integrity` config section.
+  It examines datasets, figures, reported summary statistics and
+  analysis code, compares the evidence with the declared origin, and
+  reports a verdict with an evidence score from 0 to 100. Seed replay,
+  arithmetic feasibility, duplication, distribution, digit, biological
+  plausibility, figure consistency and metadata evidence are combined
+  with family caps. New labels use the `authenticity:` prefix. New
+  Action outputs are `authenticity-verdict` and `authenticity-score`.
+  The JSON report gains an `authenticity` object, with `enabled: false`
+  when the check is off. Existing config files remain valid, and
+  existing labels and reproducibility scoring are unchanged.
 
 ## [1.1.0] - 2026-07-29
 
@@ -164,11 +178,11 @@ write` correctly set in the consuming workflow. Found by testing
   bundler producing the committed `dist/index.js`) cannot resolve. Newer
   `ncc` versions don't fail the build on this — they silently substitute
   a stub that only throws once the affected code path runs, so a green
-  `npm run build`/test suite doesn't guarantee a working bundle. See
-  `INSTRUCTIONS.md` for how to verify (`grep webpackMissingModule
-dist/index.js`).
+  `npm run build`/test suite doesn't guarantee a working bundle. Verify
+  the bundle with `grep webpackMissingModule dist/index.js`.
 - CI's Node version bumped from 20 to 22 to match the `fs.promises.glob`
   requirement above.
 
-[Unreleased]: https://github.com/rotsl/biotrace/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/rotsl/biotrace/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/rotsl/biotrace/releases/tag/v1.2.0
 [1.1.0]: https://github.com/rotsl/biotrace/releases/tag/v1.1.0

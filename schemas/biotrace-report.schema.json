@@ -127,6 +127,226 @@
           }
         }
       }
+    },
+    "authenticity": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Data authenticity result. Present in every report; enabled is false when the check is off.",
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "enum": ["1.0"]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["advisory", "warning", "error"]
+        },
+        "declared_origin": {
+          "type": "string",
+          "enum": ["measured", "simulated", "synthetic", "derived", "mixed", "unknown"]
+        },
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "insufficient_evidence",
+            "no_concern_detected",
+            "consistent_with_declared_origin",
+            "synthetic_pattern_detected",
+            "inconsistent_with_declared_origin",
+            "manual_review_recommended"
+          ]
+        },
+        "evidence_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "score_label": {
+          "type": "string",
+          "enum": ["evidence_index"]
+        },
+        "calibrated_probability": {
+          "type": ["number", "null"]
+        },
+        "stability": {
+          "type": "string",
+          "enum": ["stable", "unstable", "not_applicable"]
+        },
+        "label": {
+          "type": "string"
+        },
+        "datasets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "seed_replay": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "generators_tried": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "seeds_tried": {
+              "type": "integer"
+            },
+            "hypotheses_counted": {
+              "type": "integer"
+            },
+            "best_match": {
+              "type": ["object", "null"],
+              "additionalProperties": true
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "space_searched": {
+              "type": "string"
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "module": {
+                "type": "string"
+              },
+              "family": {
+                "type": "string",
+                "enum": [
+                  "seed_replay",
+                  "arithmetic_feasibility",
+                  "duplication",
+                  "distribution",
+                  "digits_rounding",
+                  "biological_plausibility",
+                  "figure_consistency",
+                  "metadata",
+                  "code_declaration"
+                ]
+              },
+              "test": {
+                "type": "string"
+              },
+              "sample_size": {
+                "type": "integer"
+              },
+              "statistic": {
+                "type": "number"
+              },
+              "p_value": {
+                "type": ["number", "null"]
+              },
+              "q_value": {
+                "type": ["number", "null"]
+              },
+              "effect_size": {
+                "type": ["number", "null"]
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "supports_generated",
+                  "supports_declared",
+                  "inconsistent",
+                  "neutral"
+                ]
+              },
+              "contribution": {
+                "type": "number"
+              },
+              "explanation": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "evidence_total": {
+          "type": "integer"
+        },
+        "evidence_truncated": {
+          "type": "boolean"
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "code_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "manuscript_statistics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "confounders_checked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confounders_not_checked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recommended_next_evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "limits_hit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "checks_skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "extracted_points_path": {
+          "type": ["string", "null"]
+        },
+        "note": {
+          "type": "string"
+        }
+      }
     }
   }
 }

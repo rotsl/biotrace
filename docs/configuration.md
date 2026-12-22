@@ -14,6 +14,7 @@
 | `labels`          | object  | ❌       | see defaults | Label creation and colours              |
 | `comment`         | object  | ❌       | see defaults | PR comment behaviour                    |
 | `ai`              | object  | ❌       | see defaults | AI provider configuration               |
+| `integrity`       | object  | ❌       | disabled     | Data authenticity check configuration   |
 
 ## Metadata file
 
@@ -244,3 +245,9 @@ GitHub masks them in logs:
 
 With `ai-enabled: auto`, AI runs if *any* provider in the resolved priority list has a usable key
 — not only the primary's.
+
+## Integrity
+
+The `integrity` section configures the opt-in data authenticity check.
+It is off by default. See [Data authenticity](authenticity.md) for the
+full field reference, supported formats and verdict meanings.

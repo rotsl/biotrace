@@ -37,9 +37,14 @@ BioTrace creates and manages these labels:
 | `ai:suggestion`              | Purple | AI suggestion                   |
 | `ai:unavailable`             | Amber  | AI unavailable (non-blocking)   |
 | `ai:manual-verification`     | Purple | AI suggests manual verification |
+| `authenticity:no-concern`    | Green  | Authenticity no concern         |
+| `authenticity:manual-review` | Purple | Authenticity manual review      |
+| `authenticity:synthetic-pattern` | Amber | Authenticity pattern         |
+| `authenticity:inconsistent`  | Red    | Authenticity inconsistent       |
+| `authenticity:insufficient-evidence` | Blue | Authenticity insufficient |
 
-Exclusive label groups ensure only one overall status and one reproducibility
-label remain at a time.
+Exclusive label groups keep one overall status label, one reproducibility
+label and one authenticity label at a time.
 
 ## Customising label colours
 

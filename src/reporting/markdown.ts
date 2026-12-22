@@ -54,6 +54,41 @@ export function generatePRComment(
       lines.push("");
     }
   }
+  if (report.authenticity?.enabled) {
+    const auth = report.authenticity;
+    lines.push("### Data authenticity\n");
+    lines.push(
+      `**Verdict:** ${escMd(auth.verdict)} | **Evidence score:** ${auth.evidence_score}/100 (evidence index, not a probability)`,
+    );
+    lines.push(
+      `**Datasets examined:** ${auth.datasets.length} | **Figures examined:** ${auth.figures.length}\n`,
+    );
+    lines.push(
+      "No concern detected means the checks that could run found nothing. It does not mean the data are genuine. Pattern consistent with generated values requires verification; provenance is not demonstrated.\n",
+    );
+    const top = [...auth.evidence]
+      .filter((e) => e.contribution > 0)
+      .sort((a, b) => b.contribution - a.contribution)
+      .slice(0, 5);
+    for (const item of top)
+      lines.push(
+        `- **${escMd(item.test.replace(/_/g, " "))}**: ${escMd(item.explanation)}`,
+      );
+    if (auth.evidence_total > top.length)
+      lines.push(
+        `- See the JSON report for ${auth.evidence_total - top.length} more evidence record(s).`,
+      );
+    if (auth.evidence.length) {
+      lines.push("\n<details><summary>Authenticity evidence</summary>\n");
+      lines.push("| Family | Test | Sample | Contribution |");
+      lines.push("|---|---|---:|---:|");
+      for (const item of auth.evidence.slice(0, 20))
+        lines.push(
+          `| ${escMd(item.family)} | ${escMd(item.test)} | ${item.sample_size} | ${Math.round(item.contribution)} |`,
+        );
+      lines.push("\n</details>\n");
+    }
+  }
   if (report.ai.enabled && report.ai.observations?.length) {
     lines.push("### AI-assisted observations\n");
     lines.push("> **Advisory only** — AI does not override deterministic checks.\n");
@@ -76,5 +111,8 @@ export function generatePRComment(
   return lines.join("\n");
 }
 export function generateStepSummary(report: BioTraceReport): string {
-  return `## BioTrace\n- Status: ${report.status}\n- Score: ${report.score.reproducibility}/100\n- Findings: ${report.summary.findings} (${report.summary.blocking_findings} blocking)\n`;
+  const auth = report.authenticity?.enabled
+    ? `- Authenticity: ${report.authenticity.verdict} (${report.authenticity.evidence_score}/100 evidence index)\n`
+    : "";
+  return `## BioTrace\n- Status: ${report.status}\n- Score: ${report.score.reproducibility}/100\n${auth}- Findings: ${report.summary.findings} (${report.summary.blocking_findings} blocking)\n`;
 }

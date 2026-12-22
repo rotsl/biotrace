@@ -257,6 +257,581 @@
         "maximum_patch_bytes": { "type": "integer" },
         "never_send": { "type": "array", "items": { "type": "string" } }
       }
+    },
+    "integrity": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Opt-in data authenticity check.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable the authenticity check."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["advisory", "warning", "error"],
+          "default": "advisory",
+          "description": "Highest severity the check may raise."
+        },
+        "declared_origin": {
+          "type": "string",
+          "enum": ["measured", "simulated", "synthetic", "derived", "mixed", "unknown"],
+          "default": "unknown",
+          "description": "Declared origin of the data."
+        },
+        "datasets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "One dataset to examine.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Stable dataset identifier."
+              },
+              "path": {
+                "type": "string",
+                "description": "Repository-relative dataset path."
+              },
+              "glob": {
+                "type": "string",
+                "description": "Repository-relative dataset glob pattern."
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "csv",
+                  "tsv",
+                  "semicolon",
+                  "pipe",
+                  "whitespace",
+                  "text_table",
+                  "json",
+                  "json_lines",
+                  "xlsx",
+                  "ods",
+                  "parquet",
+                  "npy",
+                  "npz",
+                  "xml",
+                  "yaml",
+                  "fasta",
+                  "fastq",
+                  "vcf",
+                  "bed",
+                  "gff3",
+                  "gtf",
+                  "xls",
+                  "arrow",
+                  "feather",
+                  "hdf5",
+                  "h5",
+                  "h5ad",
+                  "rds",
+                  "rdata",
+                  "sav",
+                  "dta",
+                  "xport",
+                  "xpt",
+                  "mat",
+                  "sqlite",
+                  "db",
+                  "docx"
+                ],
+                "default": "auto",
+                "description": "Dataset format, or auto to detect from the file."
+              },
+              "sheet": {
+                "type": "string",
+                "description": "Spreadsheet sheet or table name to read."
+              },
+              "id_column": {
+                "type": "string",
+                "description": "Column that identifies each row."
+              },
+              "group_by": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Columns that define groups for group-level checks."
+              },
+              "profile": {
+                "type": "string",
+                "enum": [
+                  "counts",
+                  "qpcr",
+                  "plate_assay",
+                  "percentage",
+                  "likert",
+                  "survival",
+                  "sequence"
+                ],
+                "description": "Measurement profile for plausibility checks."
+              },
+              "declared_origin": {
+                "type": "string",
+                "enum": [
+                  "measured",
+                  "simulated",
+                  "synthetic",
+                  "derived",
+                  "mixed",
+                  "unknown"
+                ],
+                "default": "unknown",
+                "description": "Declared origin of the data."
+              },
+              "columns": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Columns to include or exclude.",
+                "properties": {
+                  "include": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Columns to include."
+                  },
+                  "exclude": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Columns to exclude."
+                  }
+                }
+              },
+              "column_rules": {
+                "type": "object",
+                "description": "Per-column measurement rules.",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "continuous",
+                        "integer",
+                        "count",
+                        "percentage",
+                        "proportion",
+                        "likert",
+                        "binary",
+                        "categorical",
+                        "date",
+                        "identifier"
+                      ],
+                      "description": "Declared column type."
+                    },
+                    "minimum": {
+                      "type": "number",
+                      "description": "Smallest plausible value."
+                    },
+                    "maximum": {
+                      "type": "number",
+                      "description": "Largest plausible value."
+                    },
+                    "resolution": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Instrument resolution in column units."
+                    },
+                    "integer_step": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Step between allowed integer-scale values."
+                    },
+                    "scale_minimum": {
+                      "type": "number",
+                      "description": "Smallest value on a bounded scale."
+                    },
+                    "scale_maximum": {
+                      "type": "number",
+                      "description": "Largest value on a bounded scale."
+                    },
+                    "unit": {
+                      "type": "string",
+                      "description": "Unit label for the column."
+                    }
+                  }
+                }
+              },
+              "transformations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "rounded",
+                    "averaged",
+                    "normalised",
+                    "log_transformed",
+                    "imputed",
+                    "censored",
+                    "winsorised",
+                    "percentage",
+                    "compositional",
+                    "calibrated"
+                  ]
+                },
+                "description": "Declared transformations applied before the supplied values."
+              },
+              "expected_rows": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Expected number of data rows."
+              }
+            }
+          },
+          "description": "Datasets to examine."
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "One figure to examine.",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Stable figure identifier."
+              },
+              "path": {
+                "type": "string",
+                "description": "Repository-relative figure path."
+              },
+              "glob": {
+                "type": "string",
+                "description": "Repository-relative figure glob pattern."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "scatter",
+                  "bar",
+                  "line",
+                  "box",
+                  "histogram",
+                  "heatmap",
+                  "volcano",
+                  "kaplan_meier"
+                ],
+                "default": "auto",
+                "description": "Figure type, or auto to infer."
+              },
+              "declared_origin": {
+                "type": "string",
+                "enum": [
+                  "measured",
+                  "simulated",
+                  "synthetic",
+                  "derived",
+                  "mixed",
+                  "unknown"
+                ],
+                "default": "unknown",
+                "description": "Declared origin of the data."
+              },
+              "panels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Panel labels in reading order."
+              },
+              "compare_to": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Dataset columns the figure should match.",
+                "properties": {
+                  "dataset": {
+                    "type": "string",
+                    "description": "Dataset identifier to compare against."
+                  },
+                  "x_column": {
+                    "type": "string",
+                    "description": "Dataset x column."
+                  },
+                  "y_column": {
+                    "type": "string",
+                    "description": "Dataset y column."
+                  },
+                  "group_column": {
+                    "type": "string",
+                    "description": "Dataset group column."
+                  }
+                }
+              },
+              "x_axis": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scale": {
+                    "type": "string",
+                    "enum": ["linear", "log10", "log2", "ln"],
+                    "default": "linear",
+                    "description": "Axis scale."
+                  },
+                  "minimum": {
+                    "type": "number",
+                    "description": "Axis value at the low end."
+                  },
+                  "maximum": {
+                    "type": "number",
+                    "description": "Axis value at the high end."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Axis label text."
+                  },
+                  "pixel_minimum": {
+                    "type": "number",
+                    "description": "Pixel coordinate of the axis minimum."
+                  },
+                  "pixel_maximum": {
+                    "type": "number",
+                    "description": "Pixel coordinate of the axis maximum."
+                  }
+                }
+              },
+              "y_axis": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "scale": {
+                    "type": "string",
+                    "enum": ["linear", "log10", "log2", "ln"],
+                    "default": "linear",
+                    "description": "Axis scale."
+                  },
+                  "minimum": {
+                    "type": "number",
+                    "description": "Axis value at the low end."
+                  },
+                  "maximum": {
+                    "type": "number",
+                    "description": "Axis value at the high end."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Axis label text."
+                  },
+                  "pixel_minimum": {
+                    "type": "number",
+                    "description": "Pixel coordinate of the axis minimum."
+                  },
+                  "pixel_maximum": {
+                    "type": "number",
+                    "description": "Pixel coordinate of the axis maximum."
+                  }
+                }
+              }
+            }
+          },
+          "description": "Figures to examine."
+        },
+        "manuscripts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "Repository-relative path."
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "glob": {
+                    "type": "string",
+                    "description": "Repository-relative glob pattern."
+                  }
+                },
+                "required": ["glob"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": "Manuscripts to read for reported numbers and stated origin."
+        },
+        "code": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "description": "Repository-relative path."
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "glob": {
+                    "type": "string",
+                    "description": "Repository-relative glob pattern."
+                  }
+                },
+                "required": ["glob"],
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": "Analysis code to scan for seed and generator declarations."
+        },
+        "seed_replay": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Seed replay search settings.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable seed replay."
+            },
+            "declared_seeds": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "Seeds declared by the authors."
+            },
+            "common_seeds": {
+              "type": "boolean",
+              "default": true,
+              "description": "Search common seed values."
+            },
+            "search_from": {
+              "type": "integer",
+              "default": 0,
+              "description": "First seed in the searched range."
+            },
+            "search_to": {
+              "type": "integer",
+              "default": 9999,
+              "description": "Last seed in the searched range."
+            },
+            "maximum_hypotheses": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 2000000,
+              "description": "Maximum hypotheses to test."
+            },
+            "time_budget_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 60000,
+              "description": "Seed search time budget in milliseconds."
+            },
+            "generators": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "python_random",
+                  "numpy_legacy_randomstate",
+                  "numpy_pcg64",
+                  "numpy_pcg64dxsm",
+                  "r_mersenne_twister",
+                  "mulberry32",
+                  "splitmix32",
+                  "xoshiro128",
+                  "xoshiro256",
+                  "sfc32",
+                  "jsf32",
+                  "lcg_glibc",
+                  "lcg_msvc",
+                  "java_random"
+                ]
+              },
+              "description": "Generators to search. Empty means the default set."
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Size and time limits.",
+          "properties": {
+            "maximum_file_bytes": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 52428800,
+              "description": "Maximum bytes per input file."
+            },
+            "maximum_rows": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 1000000,
+              "description": "Maximum rows read per dataset."
+            },
+            "maximum_columns": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 10000,
+              "description": "Maximum columns read per dataset."
+            },
+            "maximum_figure_pixels": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 40000000,
+              "description": "Maximum pixels per figure."
+            },
+            "maximum_total_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 180000,
+              "description": "Total authenticity time budget in milliseconds."
+            },
+            "maximum_dataset_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 60000,
+              "description": "Per-dataset time budget in milliseconds."
+            },
+            "maximum_figure_ms": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 60000,
+              "description": "Per-figure time budget in milliseconds."
+            }
+          }
+        },
+        "report": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Authenticity report settings.",
+          "properties": {
+            "include_extracted_points": {
+              "type": "boolean",
+              "default": false,
+              "description": "Write extracted figure points to a CSV next to the report."
+            },
+            "include_example_values": {
+              "type": "boolean",
+              "default": false,
+              "description": "Include up to three example values per evidence record in the JSON report."
+            }
+          }
+        }
+      }
     }
   }
 }

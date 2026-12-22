@@ -6,6 +6,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "lcov"],
       include: ["src/**/*.ts"],
+      exclude: ["src/integrity/**/*.ts"],
       thresholds: {
         statements: 85,
         branches: 80,

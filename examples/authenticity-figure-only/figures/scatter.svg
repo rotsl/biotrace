@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect x="0" y="0" width="800" height="600" fill="#ffffff"/>
+  <text x="0" y="590">0</text>
+  <text x="160" y="590">2</text>
+  <text x="320" y="590">4</text>
+  <text x="480" y="590">6</text>
+  <text x="640" y="590">8</text>
+  <text x="800" y="590">10</text>
+  <text x="8" y="600">0</text>
+  <text x="8" y="480">1</text>
+  <text x="8" y="360">2</text>
+  <text x="8" y="240">3</text>
+  <text x="8" y="120">4</text>
+  <text x="8" y="0">5</text>
+  <circle cx="21.3" cy="514.0" r="4" fill="#1f77b4"/>
+  <circle cx="47.4" cy="494.4" r="4" fill="#1f77b4"/>
+  <circle cx="73.9" cy="497.9" r="4" fill="#1f77b4"/>
+  <circle cx="102.2" cy="503.4" r="4" fill="#1f77b4"/>
+  <circle cx="125.8" cy="479.0" r="4" fill="#1f77b4"/>
+  <circle cx="145.4" cy="458.5" r="4" fill="#1f77b4"/>
+  <circle cx="176.8" cy="476.7" r="4" fill="#1f77b4"/>
+  <circle cx="200.1" cy="454.7" r="4" fill="#1f77b4"/>
+  <circle cx="221.9" cy="426.8" r="4" fill="#1f77b4"/>
+  <circle cx="250.6" cy="375.1" r="4" fill="#1f77b4"/>
+  <circle cx="271.5" cy="382.7" r="4" fill="#1f77b4"/>
+  <circle cx="298.0" cy="399.4" r="4" fill="#1f77b4"/>
+  <circle cx="320.2" cy="379.8" r="4" fill="#1f77b4"/>
+  <circle cx="348.5" cy="380.8" r="4" fill="#1f77b4"/>
+  <circle cx="371.6" cy="344.5" r="4" fill="#1f77b4"/>
+  <circle cx="397.3" cy="304.9" r="4" fill="#1f77b4"/>
+  <circle cx="420.2" cy="298.1" r="4" fill="#1f77b4"/>
+  <circle cx="442.7" cy="317.5" r="4" fill="#1f77b4"/>
+  <circle cx="469.0" cy="284.8" r="4" fill="#1f77b4"/>
+  <circle cx="495.2" cy="283.8" r="4" fill="#1f77b4"/>
+  <circle cx="516.0" cy="251.1" r="4" fill="#1f77b4"/>
+  <circle cx="542.1" cy="270.9" r="4" fill="#1f77b4"/>
+  <circle cx="569.0" cy="274.0" r="4" fill="#1f77b4"/>
+  <circle cx="598.3" cy="227.7" r="4" fill="#1f77b4"/>
+  <circle cx="621.0" cy="210.0" r="4" fill="#1f77b4"/>
+  <circle cx="642.3" cy="234.3" r="4" fill="#1f77b4"/>
+  <circle cx="668.1" cy="206.4" r="4" fill="#1f77b4"/>
+  <circle cx="691.2" cy="220.2" r="4" fill="#1f77b4"/>
+  <circle cx="719.0" cy="208.8" r="4" fill="#1f77b4"/>
+  <circle cx="747.1" cy="182.7" r="4" fill="#1f77b4"/>
+</svg>

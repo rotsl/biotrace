@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect x="0" y="0" width="800" height="600" fill="#ffffff"/>
+  <text x="0" y="590">0</text>
+  <text x="200" y="590">25</text>
+  <text x="400" y="590">50</text>
+  <text x="600" y="590">75</text>
+  <text x="800" y="590">100</text>
+  <text x="8" y="600">0</text>
+  <text x="8" y="450.0">0.5</text>
+  <text x="8" y="300">1</text>
+  <text x="8" y="150.0">1.5</text>
+  <text x="8" y="0">2</text>
+  <circle cx="0.0" cy="575.4" r="4" fill="#1f77b4"/>
+  <circle cx="0.0" cy="572.7" r="4" fill="#d62728"/>
+  <circle cx="0.0" cy="576.3" r="4" fill="#1f77b4"/>
+  <circle cx="0.0" cy="573.3" r="4" fill="#d62728"/>
+  <circle cx="0.0" cy="576.9" r="4" fill="#1f77b4"/>
+  <circle cx="0.0" cy="573.3" r="4" fill="#d62728"/>
+  <circle cx="0.0" cy="576.3" r="4" fill="#1f77b4"/>
+  <circle cx="0.0" cy="570.6" r="4" fill="#d62728"/>
+  <circle cx="50.0" cy="485.4" r="4" fill="#1f77b4"/>
+  <circle cx="50.0" cy="486.0" r="4" fill="#d62728"/>
+  <circle cx="50.0" cy="481.5" r="4" fill="#1f77b4"/>
+  <circle cx="50.0" cy="471.9" r="4" fill="#d62728"/>
+  <circle cx="50.0" cy="491.4" r="4" fill="#1f77b4"/>
+  <circle cx="50.0" cy="468.3" r="4" fill="#d62728"/>
+  <circle cx="50.0" cy="492.6" r="4" fill="#1f77b4"/>
+  <circle cx="50.0" cy="474.0" r="4" fill="#d62728"/>
+  <circle cx="100.0" cy="437.7" r="4" fill="#1f77b4"/>
+  <circle cx="100.0" cy="343.2" r="4" fill="#d62728"/>
+  <circle cx="100.0" cy="431.1" r="4" fill="#1f77b4"/>
+  <circle cx="100.0" cy="407.7" r="4" fill="#d62728"/>
+  <circle cx="100.0" cy="435.6" r="4" fill="#1f77b4"/>
+  <circle cx="100.0" cy="425.4" r="4" fill="#d62728"/>
+  <circle cx="100.0" cy="436.8" r="4" fill="#1f77b4"/>
+  <circle cx="100.0" cy="413.7" r="4" fill="#d62728"/>
+  <circle cx="200.0" cy="378.6" r="4" fill="#1f77b4"/>
+  <circle cx="200.0" cy="344.7" r="4" fill="#d62728"/>
+  <circle cx="200.0" cy="360.0" r="4" fill="#1f77b4"/>
+  <circle cx="200.0" cy="303.3" r="4" fill="#d62728"/>
+  <circle cx="200.0" cy="346.8" r="4" fill="#1f77b4"/>
+  <circle cx="200.0" cy="338.1" r="4" fill="#d62728"/>
+  <circle cx="200.0" cy="360.6" r="4" fill="#1f77b4"/>
+  <circle cx="200.0" cy="341.7" r="4" fill="#d62728"/>
+  <circle cx="400.0" cy="274.2" r="4" fill="#1f77b4"/>
+  <circle cx="400.0" cy="207.6" r="4" fill="#d62728"/>
+  <circle cx="400.0" cy="253.2" r="4" fill="#1f77b4"/>
+  <circle cx="400.0" cy="240.9" r="4" fill="#d62728"/>
+  <circle cx="400.0" cy="262.8" r="4" fill="#1f77b4"/>
+  <circle cx="400.0" cy="232.5" r="4" fill="#d62728"/>
+  <circle cx="400.0" cy="252.6" r="4" fill="#1f77b4"/>
+  <circle cx="400.0" cy="243.3" r="4" fill="#d62728"/>
+  <circle cx="800.0" cy="231.6" r="4" fill="#1f77b4"/>
+  <circle cx="800.0" cy="150.9" r="4" fill="#d62728"/>
+  <circle cx="800.0" cy="192.6" r="4" fill="#1f77b4"/>
+  <circle cx="800.0" cy="183.3" r="4" fill="#d62728"/>
+  <circle cx="800.0" cy="212.7" r="4" fill="#1f77b4"/>
+  <circle cx="800.0" cy="193.5" r="4" fill="#d62728"/>
+  <circle cx="800.0" cy="238.8" r="4" fill="#1f77b4"/>
+  <circle cx="800.0" cy="181.8" r="4" fill="#d62728"/>
+  <text x="380" y="560">Concentration</text>
+  <text x="30" y="300">Absorbance</text>
+</svg>

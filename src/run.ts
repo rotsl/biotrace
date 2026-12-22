@@ -38,6 +38,7 @@ import {
 import { sanitiseForAI } from "./ai/sanitise";
 import { loadConfig, ConfigurationError } from "./config/load";
 import { logWarning } from "./utils/logging";
+import { runAuthenticity } from "./integrity/index";
 
 // action.yml's ai-provider always resolves to at least this single-element
 // list (its own default), so it can't be distinguished from "unset" here.
@@ -122,6 +123,15 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
       allFindings.push(...findings);
       figProvenance.push({ path: fc.path, hasProvenance });
     }
+  const authenticity = await runAuthenticity(
+    config.integrity,
+    workspace,
+    inputs.reportPath,
+  );
+  allFindings.push(...authenticity.findings);
+  if (authenticity.report.enabled) {
+    filesChecked += authenticity.report.datasets.length;
+  }
   const repResult = calculateReproducibilityScore(config, workspace, figProvenance);
 
   let aiEnabled = false;
@@ -153,10 +163,24 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
   if (effectiveAiEnabled === "true" && octokit && prNumber) {
     const aiConfig = config.ai ?? {};
     const patch = changedFilesList.map((f) => `diff --git a/${f} b/${f}\n`).join("\n");
+    const integrityPaths = [
+      ...(config.integrity?.datasets ?? []).flatMap((d) =>
+        [d.path, d.glob].filter((v): v is string => Boolean(v)),
+      ),
+      ...(config.integrity?.figures ?? []).flatMap((d) =>
+        [d.path, d.glob].filter((v): v is string => Boolean(v)),
+      ),
+      ...(config.integrity?.manuscripts ?? []).flatMap((d) =>
+        [d.path, d.glob].filter((v): v is string => Boolean(v)),
+      ),
+      ...(config.integrity?.code ?? []).flatMap((d) =>
+        [d.path, d.glob].filter((v): v is string => Boolean(v)),
+      ),
+    ];
     const sanitised = sanitiseForAI(
       changedFilesList,
       patch,
-      aiConfig.never_send ?? [],
+      [...(aiConfig.never_send ?? []), ...integrityPaths],
       aiConfig.maximum_changed_files ?? 100,
       aiConfig.maximum_patch_bytes ?? 150000,
     );
@@ -195,11 +219,13 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
           changedFiles: sanitised.changedFiles,
           patchContent: sanitised.patchContent,
           configSummary: JSON.stringify({ version: config.version }),
-          findings: allFindings.map((f) => ({
-            title: f.title,
-            message: f.message,
-            severity: f.severity,
-          })),
+          findings: allFindings
+            .filter((f) => f.module !== "authenticity")
+            .map((f) => ({
+              title: f.title,
+              message: f.message,
+              severity: f.severity,
+            })),
           tasks: aiConfig.tasks ?? ["pr_summary"],
         });
         aiEnabled = true;
@@ -257,11 +283,14 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
     summary: {
       files_checked: filesChecked,
       claims_checked: claimResults.length,
-      figures_checked: figProvenance.length,
+      figures_checked:
+        figProvenance.length +
+        (authenticity.report.enabled ? authenticity.report.figures.length : 0),
       findings: finalFindings.length,
       blocking_findings: blockingCount,
     },
     findings: finalFindings,
+    authenticity: authenticity.report,
     claims: claimResults,
     lineage: lineageResults,
     ai: {
@@ -278,6 +307,14 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
   core.setOutput("report-path", inputs.reportPath);
   core.setOutput("findings-count", String(finalFindings.length));
   core.setOutput("blocking-findings-count", String(blockingCount));
+  core.setOutput(
+    "authenticity-verdict",
+    authenticity.report.enabled ? authenticity.report.verdict : "disabled",
+  );
+  core.setOutput(
+    "authenticity-score",
+    String(authenticity.report.enabled ? authenticity.report.evidence_score : 0),
+  );
   core.summary.addRaw(generateStepSummary(report));
   await core.summary.write();
   createAnnotations(finalFindings);
@@ -332,6 +369,27 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
         prefix,
       );
       await applyLabels(octokit, owner, repo, prNumber, [repLabel], prefix);
+      if (authenticity.report.enabled && authenticity.report.label) {
+        await manageExclusiveLabels(
+          octokit,
+          owner,
+          repo,
+          prNumber,
+          authenticity.report.label,
+          EXCLUSIVE_GROUPS[2]!,
+          prefix,
+        );
+        await applyLabels(
+          octokit,
+          owner,
+          repo,
+          prNumber,
+          [authenticity.report.label],
+          prefix,
+        );
+      } else {
+        await removeLabels(octokit, owner, repo, prNumber, EXCLUSIVE_GROUPS[2]!, prefix);
+      }
       const findingLabels = [
         ...new Set(finalFindings.filter((f) => f.label).map((f) => f.label!)),
       ];

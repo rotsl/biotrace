@@ -1,3 +1,4 @@
+import type { IntegrityConfig } from "../integrity/types";
 export interface OrganismConfig {
   scientific_name: string;
   taxonomy_id?: number;
@@ -133,4 +134,5 @@ export interface BioTraceConfig {
   labels?: LabelsConfig;
   comment?: CommentConfig;
   ai?: AiConfig;
+  integrity?: IntegrityConfig;
 }

@@ -1,0 +1,19 @@
+version: 1
+integrity:
+  enabled: true
+  mode: advisory
+  declared_origin: measured
+  figures:
+    - id: scatter
+      path: figures/scatter.svg
+      type: scatter
+      x_axis:
+        scale: linear
+        minimum: 0
+        maximum: 10
+        label: Dose
+      y_axis:
+        scale: linear
+        minimum: 0
+        maximum: 5
+        label: Response
