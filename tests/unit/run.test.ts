@@ -78,6 +78,14 @@ function baseInputs(overrides: Partial<ActionInputs> = {}): ActionInputs {
     aiModel: "",
     aiBaseUrl: "",
     aiKeyEnv: "BIOTRACE_AI_API_KEY",
+    batchManifest: "",
+    batchParallel: 1,
+    batchShardIndex: 0,
+    batchShardCount: 1,
+    batchMerge: false,
+    batchSummaryPath: "biotrace-batch-summary.json",
+    batchImageOverlap: false,
+    batchImageOverlapPython: "python3",
     ...overrides,
   };
 }
@@ -93,6 +101,75 @@ function setPrEvent(number: number): void {
   process.env.GITHUB_EVENT_NAME = "pull_request";
   process.env.GITHUB_EVENT_PATH = eventPath;
 }
+
+describe("batch execution", () => {
+  it("writes item reports and merges them without labels or comments", async () => {
+    fs.writeFileSync(path.join(tmpDir, "config.yml"), "version: 1\n");
+    fs.writeFileSync(
+      path.join(tmpDir, "batch.yml"),
+      [
+        "version: 1",
+        "items:",
+        "  - id: a",
+        "    config: config.yml",
+        "    report-path: reports/a/report.json",
+        "  - id: b",
+        "    config: config.yml",
+        "    report-path: reports/b/report.json",
+      ].join("\n"),
+    );
+    const inputs = baseInputs({ batchManifest: "batch.yml", githubToken: "token" });
+    await run(inputs);
+    const summaryPath = path.join(tmpDir, "biotrace-batch-summary.json");
+    const first = JSON.parse(fs.readFileSync(summaryPath, "utf8"));
+    expect(first).toMatchObject({ total: 2, passed: 2, failed: 0 });
+    expect(first.items.map((item: { id: string }) => item.id)).toEqual(["a", "b"]);
+    expect(fakeOctokit.rest.issues.createLabel).not.toHaveBeenCalled();
+    expect(fakeOctokit.rest.issues.createComment).not.toHaveBeenCalled();
+
+    await run({ ...inputs, batchMerge: true });
+    const merged = JSON.parse(fs.readFileSync(summaryPath, "utf8"));
+    expect(merged).toMatchObject({
+      total: 2,
+      passed: 2,
+      failed: 0,
+      usage_seconds: first.usage_seconds,
+    });
+    expect(merged.items.map((item: { id: string }) => item.id)).toEqual(["a", "b"]);
+  });
+
+  it("records failures in the selected shard", async () => {
+    fs.writeFileSync(path.join(tmpDir, "invalid.yml"), "version: 2\n");
+    fs.writeFileSync(
+      path.join(tmpDir, "batch.yml"),
+      [
+        "version: 1",
+        "items:",
+        "  - id: a",
+        "    config: invalid.yml",
+        "    report-path: reports/a/report.json",
+        "  - id: b",
+        "    config: invalid.yml",
+        "    report-path: reports/b/report.json",
+      ].join("\n"),
+    );
+    const report = await run(
+      baseInputs({ batchManifest: "batch.yml", batchShardIndex: 1, batchShardCount: 2 }),
+    );
+    const summary = JSON.parse(
+      fs.readFileSync(path.join(tmpDir, "biotrace-batch-summary.json"), "utf8"),
+    );
+    expect(report.status).toBe("error");
+    expect(summary).toMatchObject({ total: 1, failed: 1, failed_items: ["b"] });
+  });
+
+  it("requires a manifest when image overlap is requested for a merge", async () => {
+    fs.mkdirSync(path.join(tmpDir, "biotrace-reports"));
+    await expect(
+      run(baseInputs({ batchMerge: true, batchImageOverlap: true })),
+    ).rejects.toThrow("Image overlap comparison requires a batch manifest.");
+  });
+});
 
 beforeEach(() => {
   saved = {};
