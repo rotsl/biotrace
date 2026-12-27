@@ -39,7 +39,19 @@ import { sanitiseForAI } from "./ai/sanitise";
 import { loadConfig, ConfigurationError } from "./config/load";
 import { logWarning } from "./utils/logging";
 import { runAuthenticity } from "./integrity/index";
+import {
+  batchElapsedSeconds,
+  batchSummaryMarkdown,
+  loadBatchManifest,
+  recordBatchElapsedSeconds,
+  shardItems,
+  summariseReports,
+  type BatchItemResult,
+} from "./batch";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { sha256String, sha256WorkspaceFile } from "./utils/hashes";
+import { compareBatchImageOverlap } from "./image-overlap";
 
 // action.yml's ai-provider always resolves to at least this single-element
 // list (its own default), so it can't be distinguished from "unset" here.
@@ -58,6 +70,7 @@ function resolveProviderList(
 }
 
 export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
+  if (inputs.batchManifest || inputs.batchMerge) return runBatchMode(inputs);
   resetFindingCounter();
   const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
   const allFindings: Finding[] = [];
@@ -340,6 +353,10 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
     "authenticity-score",
     String(authenticity.report.enabled ? authenticity.report.evidence_score : 0),
   );
+  core.setOutput(
+    "forensics-figures-flagged",
+    String(authenticity.report.image_forensics?.figures_flagged ?? 0),
+  );
   core.summary.addRaw(generateStepSummary(report));
   await core.summary.write();
   createAnnotations(finalFindings);
@@ -439,4 +456,143 @@ export async function run(inputs: ActionInputs): Promise<BioTraceReport> {
     );
   else core.info(`BioTrace: ${status}. Score: ${repResult.score}/100`);
   return report;
+}
+
+async function runBatchMode(inputs: ActionInputs): Promise<BioTraceReport> {
+  const workspace = process.env.GITHUB_WORKSPACE ?? process.cwd();
+  const results: BatchItemResult[] = [];
+  const reports: Array<Record<string, any>> = [];
+  const manifest = inputs.batchManifest
+    ? loadBatchManifest(inputs.batchManifest, workspace)
+    : null;
+  if (inputs.batchMerge) {
+    const paths = manifest
+      ? manifest.items.map((i) => ({ id: i.id, report: i["report-path"] }))
+      : fs
+          .readdirSync(path.resolve(workspace, "biotrace-reports"))
+          .filter((f) => f.endsWith(".json"))
+          .map((f) => ({
+            id: f.replace(/\.json$/, ""),
+            report: `biotrace-reports/${f}`,
+          }));
+    for (const entry of paths) {
+      const report = JSON.parse(
+        fs.readFileSync(path.resolve(workspace, entry.report), "utf-8"),
+      );
+      reports.push(report);
+      results.push(
+        itemResult(entry.id, entry.report, report, batchElapsedSeconds(report)),
+      );
+    }
+  } else {
+    if (!manifest) throw new Error("Batch manifest is required.");
+    const items = shardItems(
+      manifest.items,
+      inputs.batchShardIndex,
+      inputs.batchShardCount,
+    );
+    for (const item of items) {
+      const started = Date.now();
+      try {
+        const report = await run({
+          ...inputs,
+          config: item.config,
+          reportPath: item["report-path"],
+          batchManifest: "",
+          batchMerge: false,
+          createLabels: false,
+          commentMode: "disabled",
+          githubToken: "",
+        });
+        const seconds = recordBatchElapsedSeconds(report, (Date.now() - started) / 1000);
+        writeReport(report, item["report-path"], workspace);
+        reports.push(report as unknown as Record<string, any>);
+        results.push(itemResult(item.id, item["report-path"], report, seconds));
+      } catch (err) {
+        results.push({
+          id: item.id,
+          status: "error",
+          verdict: "error",
+          evidence_score: 0,
+          findings: 0,
+          figures_flagged: 0,
+          seconds: (Date.now() - started) / 1000,
+          report_path: item["report-path"],
+        });
+        reports.push({});
+        core.warning(
+          `Batch item ${item.id} failed: ${err instanceof Error ? err.message : err}`,
+        );
+      }
+    }
+  }
+  const summary = summariseReports(results, reports);
+  if (inputs.batchImageOverlap) {
+    if (!manifest) throw new Error("Image overlap comparison requires a batch manifest.");
+    if (results.some((result) => result.status !== "passed"))
+      throw new Error("Image overlap comparison requires successful item reports.");
+    const overlaps = compareBatchImageOverlap(
+      inputs.batchImageOverlapPython,
+      workspace,
+      manifest,
+      results,
+      reports,
+    );
+    (summary.cross_paper_duplicates as unknown[]).push(...overlaps);
+    summary.image_overlap = { enabled: true, status: "complete" };
+  }
+  fs.mkdirSync(path.dirname(path.resolve(workspace, inputs.batchSummaryPath)), {
+    recursive: true,
+  });
+  fs.writeFileSync(
+    path.resolve(workspace, inputs.batchSummaryPath),
+    JSON.stringify(summary, null, 2),
+    "utf-8",
+  );
+  core.setOutput("batch-total", String(summary.total));
+  core.setOutput("batch-passed", String(summary.passed));
+  core.setOutput("batch-failed", String(summary.failed));
+  core.setOutput("batch-summary-path", inputs.batchSummaryPath);
+  core.setOutput("usage-seconds", String(summary.usage_seconds));
+  core.setOutput("usage-billable-minutes", String(summary.usage_billable_minutes));
+  core.summary.addRaw(batchSummaryMarkdown(summary));
+  await core.summary.write();
+  const first = reports.find((r) => r.status) as unknown as BioTraceReport | undefined;
+  return (
+    first ??
+    ({
+      schema_version: "1.0",
+      generated_at: new Date().toISOString(),
+      status: summary.failed ? "error" : "passed",
+      score: { reproducibility: 0, components: [] },
+      summary: {
+        files_checked: 0,
+        claims_checked: 0,
+        figures_checked: 0,
+        findings: 0,
+        blocking_findings: 0,
+      },
+      findings: [],
+      claims: [],
+      lineage: [],
+      ai: { enabled: false, status: "disabled", advisory_only: true },
+    } as BioTraceReport)
+  );
+}
+function itemResult(
+  id: string,
+  reportPath: string,
+  report: any,
+  seconds: number,
+): BatchItemResult {
+  return {
+    id,
+    status: report.status ?? "error",
+    verdict: report.authenticity?.enabled ? report.authenticity.verdict : "disabled",
+    evidence_score: report.authenticity?.evidence_score ?? 0,
+    findings: report.summary?.findings ?? report.findings?.length ?? 0,
+    figures_flagged: report.authenticity?.image_forensics?.figures_flagged ?? 0,
+    seconds: Math.round(seconds * 1000) / 1000,
+    report_path: reportPath,
+  };
 }

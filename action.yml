@@ -62,6 +62,38 @@ inputs:
       BIOTRACE_GEMINI_API_KEY) set in the workflow's env: block.
     required: false
     default: BIOTRACE_AI_API_KEY
+  batch-manifest:
+    description: Optional batch manifest listing items to analyse in one run. Empty keeps single-run behaviour.
+    required: false
+    default: ""
+  batch-parallel:
+    description: Maximum batch items analysed at once, 1 to 4.
+    required: false
+    default: "1"
+  batch-shard-index:
+    description: Zero-based shard index for matrix batch runs.
+    required: false
+    default: "0"
+  batch-shard-count:
+    description: Number of shards for matrix batch runs.
+    required: false
+    default: "1"
+  batch-merge:
+    description: Merge per-item reports already on disk into a batch summary.
+    required: false
+    default: "false"
+  batch-summary-path:
+    description: Output path for the batch summary JSON.
+    required: false
+    default: biotrace-batch-summary.json
+  batch-image-overlap:
+    description: Compare figure regions across batch items using local Python and OpenCV.
+    required: false
+    default: "false"
+  batch-image-overlap-python:
+    description: Python interpreter with OpenCV and NumPy installed.
+    required: false
+    default: python3
 
 outputs:
   status:
@@ -78,6 +110,20 @@ outputs:
     description: Data authenticity verdict, or disabled when the integrity check is off.
   authenticity-score:
     description: Data authenticity evidence score from 0 to 100, or 0 when disabled.
+  batch-total:
+    description: Batch items analysed, in batch mode.
+  batch-passed:
+    description: Batch items that passed, in batch mode.
+  batch-failed:
+    description: Batch items that did not pass, in batch mode.
+  batch-summary-path:
+    description: Path to the batch summary JSON, in batch mode.
+  usage-seconds:
+    description: Total batch item wall-clock seconds.
+  usage-billable-minutes:
+    description: Batch usage rounded up to whole minutes.
+  forensics-figures-flagged:
+    description: Figures with a suspicious forensics signal, 0 when forensics is disabled.
 
 runs:
   using: node24

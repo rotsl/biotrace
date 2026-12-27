@@ -5,6 +5,26 @@ All notable changes to BioTrace are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.5.0
+
+### Added
+
+- Opt-in image forensics under `integrity.forensics`: metadata and
+  generator fingerprints, JPEG quantisation, palette, geometry,
+  noise, resampling, copy-move and spectral detectors, plus an
+  advisory AI-generation ensemble. Signals enter the evidence
+  pipeline as `image_forensics` and `ai_generation` families with
+  caps of 55 and 40. Error-level analysis is reported as skipped;
+  this build has no JPEG re-encoder.
+- Batch mode: `batch-manifest` analyses many items in one run,
+  `batch-shard-index` and `batch-shard-count` slice a manifest for
+  matrix jobs, and `batch-merge` combines per-item reports into a
+  summary with cross-paper duplicate figure detection and usage
+  accounting. Labels and comments stay off in batch mode.
+- Optional cross-paper image-region matching uses local OpenCV and
+  reports matched regions and differences in supplied descriptions
+  or article captions for review.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added

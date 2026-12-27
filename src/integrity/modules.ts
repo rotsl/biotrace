@@ -1568,6 +1568,8 @@ export function metadataEvidence(
   return out;
 }
 export function familyOf(code: string): EvidenceFamily {
+  if (code.includes("ai_generation")) return "ai_generation";
+  if (code.includes("forensics")) return "image_forensics";
   if (code.includes("seed")) return "seed_replay";
   if (code.includes("arithmetic")) return "arithmetic_feasibility";
   if (code.includes("duplication")) return "duplication";

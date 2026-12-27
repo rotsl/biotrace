@@ -52,6 +52,7 @@ export interface ScoreComponent {
 export interface BioTraceReport {
   schema_version: string;
   generated_at: string;
+  batch_seconds?: number;
   status: "passed" | "warning" | "error" | "info";
   repository?: { owner: string; name: string };
   pull_request?: { number: number; base_sha: string; head_sha: string };

@@ -12,6 +12,14 @@ export interface ActionInputs {
   aiModel: string;
   aiBaseUrl: string;
   aiKeyEnv: string;
+  batchManifest: string;
+  batchParallel: number;
+  batchShardIndex: number;
+  batchShardCount: number;
+  batchMerge: boolean;
+  batchSummaryPath: string;
+  batchImageOverlap: boolean;
+  batchImageOverlapPython: string;
 }
 export function parseInputs(): ActionInputs {
   const rf = core.getInput("fail-on") || "error";
@@ -23,6 +31,9 @@ export function parseInputs(): ActionInputs {
   const ra = core.getInput("ai-enabled") || "auto";
   if (!["auto", "true", "false"].includes(ra))
     throw new Error(`Invalid ai-enabled: "${ra}"`);
+  const overlap = core.getInput("batch-image-overlap") || "false";
+  if (!["true", "false"].includes(overlap))
+    throw new Error(`Invalid batch-image-overlap: "${overlap}"`);
   const rp = core.getInput("ai-provider") || "openai-compatible";
   const aiProvider = rp
     .split(",")
@@ -42,5 +53,17 @@ export function parseInputs(): ActionInputs {
     aiModel: core.getInput("ai-model") || "",
     aiBaseUrl: core.getInput("ai-base-url") || "",
     aiKeyEnv: core.getInput("ai-key-env") || "BIOTRACE_AI_API_KEY",
+    batchManifest: core.getInput("batch-manifest") || "",
+    batchParallel: Math.min(
+      4,
+      Math.max(1, Number(core.getInput("batch-parallel") || "1") || 1),
+    ),
+    batchShardIndex: Math.max(0, Number(core.getInput("batch-shard-index") || "0") || 0),
+    batchShardCount: Math.max(1, Number(core.getInput("batch-shard-count") || "1") || 1),
+    batchMerge: core.getInput("batch-merge") === "true",
+    batchSummaryPath:
+      core.getInput("batch-summary-path") || "biotrace-batch-summary.json",
+    batchImageOverlap: overlap === "true",
+    batchImageOverlapPython: core.getInput("batch-image-overlap-python") || "python3",
   };
 }

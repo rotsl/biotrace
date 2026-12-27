@@ -256,6 +256,22 @@ const Integrity = z.object({
       include_example_values: z.boolean().optional(),
     })
     .optional(),
+  forensics: z
+    .object({
+      enabled: z.boolean().optional(),
+      mode: z.enum(["advisory", "warning", "error"]).optional(),
+      detectors: z.array(z.string()).optional(),
+      maximum_ms_per_figure: z.number().int().positive().optional(),
+      maximum_forensics_ms_per_run: z.number().int().positive().optional(),
+      reference_hashes: z.array(z.string()).optional(),
+      ai: z
+        .object({
+          model_path: z.string().nullable().optional(),
+          minimum_confidence: z.number().min(0).max(1).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
 });
 export const BioTraceConfigSchema = z
   .object({

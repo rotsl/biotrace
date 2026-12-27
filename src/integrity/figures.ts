@@ -29,7 +29,7 @@ function paeth(a: number, b: number, c: number): number {
   const pc = Math.abs(p - c);
   return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
-function decodePng(buffer: Buffer, maxPixels: number): Raster {
+export function decodePng(buffer: Buffer, maxPixels: number): Raster {
   if (buffer.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a")
     throw new Error("invalid PNG signature");
   let pos = 8;
@@ -148,7 +148,7 @@ function decodePng(buffer: Buffer, maxPixels: number): Raster {
   }
   return { width, height, rgba, metadata };
 }
-function decodeTiff(buffer: Buffer, maxPixels: number): Raster {
+export function decodeTiff(buffer: Buffer, maxPixels: number): Raster {
   const little = buffer.subarray(0, 2).toString() === "II";
   const u16 = (o: number): number =>
     little ? buffer.readUInt16LE(o) : buffer.readUInt16BE(o);
@@ -243,7 +243,7 @@ function buildHuffman(counts: number[], symbols: number[]): Huffman {
   });
   return { codes, maxLen };
 }
-function decodeJpeg(buffer: Buffer, maxPixels: number): Raster {
+export function decodeJpeg(buffer: Buffer, maxPixels: number): Raster {
   let pos = 2;
   const quant: number[][] = [];
   const huffDc: Huffman[] = [];

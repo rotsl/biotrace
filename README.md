@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/BioTrace-v1.4.0-green" alt="BioTrace version" />
+  <img src="https://img.shields.io/badge/BioTrace-v1.5.0-green" alt="BioTrace version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" />
   <img src="https://img.shields.io/badge/Node.js-22%2B-339933" alt="Node.js 22+" />
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6" alt="TypeScript strict" />
@@ -724,3 +724,18 @@ Related paper: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21675372.svg)
   url = {https://github.com/rotsl/biotrace}
 }
 ```
+
+## Image forensics and batch runs
+
+Image forensics is opt-in under `integrity.forensics`. It checks
+figure files for generator fingerprints, re-compression, palette
+and geometry traces, spliced noise, resampling, copied blocks and
+spectral peaks, with an advisory AI-generation ensemble. Batch
+mode analyses many papers in one workflow run from a manifest,
+with per-item reports, usage accounting and cross-paper duplicate
+figure detection. See `docs/image-forensics.md`.
+
+For cross-paper region matching, enable `batch-image-overlap` and
+install Python, OpenCV and NumPy on the runner. The summary records
+matching regions and any differences found in supplied descriptions
+or article captions. Review each match alongside its source figures.

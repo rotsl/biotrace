@@ -13,6 +13,8 @@ const INPUT_KEYS = [
   "INPUT_AI-MODEL",
   "INPUT_AI-BASE-URL",
   "INPUT_AI-KEY-ENV",
+  "INPUT_BATCH-IMAGE-OVERLAP",
+  "INPUT_BATCH-IMAGE-OVERLAP-PYTHON",
 ];
 
 function clearInputs(): void {
@@ -37,6 +39,14 @@ describe("parseInputs", () => {
       aiModel: "",
       aiBaseUrl: "",
       aiKeyEnv: "BIOTRACE_AI_API_KEY",
+      batchManifest: "",
+      batchImageOverlap: false,
+      batchImageOverlapPython: "python3",
+      batchParallel: 1,
+      batchShardIndex: 0,
+      batchShardCount: 1,
+      batchMerge: false,
+      batchSummaryPath: "biotrace-batch-summary.json",
     });
   });
 
@@ -79,6 +89,15 @@ describe("parseInputs", () => {
   it("rejects an invalid ai-enabled value", () => {
     process.env["INPUT_AI-ENABLED"] = "maybe";
     expect(() => parseInputs()).toThrow(/Invalid ai-enabled/);
+  });
+
+  it("reads overlap inputs and rejects an invalid switch", () => {
+    process.env["INPUT_BATCH-IMAGE-OVERLAP"] = "true";
+    process.env["INPUT_BATCH-IMAGE-OVERLAP-PYTHON"] = "/env/python";
+    expect(parseInputs().batchImageOverlap).toBe(true);
+    expect(parseInputs().batchImageOverlapPython).toBe("/env/python");
+    process.env["INPUT_BATCH-IMAGE-OVERLAP"] = "yes";
+    expect(() => parseInputs()).toThrow(/Invalid batch-image-overlap/);
   });
 
   it("rejects an unknown ai-provider value", () => {

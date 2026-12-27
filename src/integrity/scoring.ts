@@ -20,6 +20,8 @@ export const FAMILY_CAPS: Record<EvidenceFamily, number> = {
   figure_consistency: 55,
   metadata: 15,
   code_declaration: 20,
+  image_forensics: 55,
+  ai_generation: 40,
 };
 export function applyQValues(records: EvidenceRecord[]): EvidenceRecord[] {
   const families = new Map<EvidenceFamily, EvidenceRecord[]>();

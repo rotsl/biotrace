@@ -13,6 +13,11 @@
   "properties": {
     "schema_version": { "type": "string", "const": "1.0" },
     "generated_at": { "type": "string", "format": "date-time" },
+    "batch_seconds": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Elapsed seconds spent analysing this item in batch mode."
+    },
     "status": { "type": "string", "enum": ["passed", "warning", "error", "info"] },
     "repository": {
       "type": "object",
@@ -213,6 +218,11 @@
             }
           }
         },
+        "image_forensics": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Image forensics results when integrity.forensics is enabled."
+        },
         "seed_replay": {
           "type": "object",
           "additionalProperties": true,
@@ -297,7 +307,9 @@
                   "biological_plausibility",
                   "figure_consistency",
                   "metadata",
-                  "code_declaration"
+                  "code_declaration",
+                  "image_forensics",
+                  "ai_generation"
                 ]
               },
               "test": {

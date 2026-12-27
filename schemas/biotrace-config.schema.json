@@ -814,6 +814,64 @@
             }
           }
         },
+        "forensics": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Opt-in image forensics. Disabled unless enabled is true.",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "mode": {
+              "type": "string",
+              "enum": ["advisory", "warning", "error"],
+              "default": "advisory"
+            },
+            "detectors": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "metadata",
+                  "quantisation",
+                  "colour",
+                  "geometry",
+                  "noise",
+                  "resampling",
+                  "copymove",
+                  "spectral",
+                  "ela",
+                  "ai"
+                ]
+              }
+            },
+            "maximum_ms_per_figure": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1500
+            },
+            "maximum_forensics_ms_per_run": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 60000
+            },
+            "reference_hashes": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "ai": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "model_path": { "type": ["string", "null"], "default": null },
+                "minimum_confidence": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 0.85
+                }
+              }
+            }
+          }
+        },
         "report": {
           "type": "object",
           "additionalProperties": false,

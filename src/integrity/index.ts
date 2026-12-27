@@ -35,6 +35,7 @@ import {
   type ManuscriptStatistic,
 } from "./modules";
 import { runSeedReplay, type ReplaySeries } from "./seed-replay";
+import { runFigureForensics, type FigureForensics } from "./image-forensics";
 import {
   applyQValues,
   labelForVerdict,
@@ -159,6 +160,8 @@ export async function runAuthenticity(
   };
   const tables: InternalTable[] = [];
   const figures: FigureResult[] = [];
+  const figureForensics: FigureForensics[] = [];
+  const forensicsStarted = Date.now();
   const records: EvidenceRecord[] = [];
   const limitsHit: string[] = [];
   const skipped: Array<{ check: string; reason: string }> = [];
@@ -301,6 +304,19 @@ export async function runAuthenticity(
           limits.maximum_figure_pixels,
         );
         figures.push(figure);
+        if (
+          cfg.forensics?.enabled &&
+          Date.now() - forensicsStarted <
+            (cfg.forensics.maximum_forensics_ms_per_run ?? 60000)
+        )
+          figureForensics.push(
+            runFigureForensics(
+              read.buffer,
+              figure,
+              cfg.forensics,
+              limits.maximum_figure_pixels,
+            ),
+          );
         if (figureFormat(filePath) === "webp")
           skipped.push({
             check: `figure ${id}`,
@@ -398,6 +414,35 @@ export async function runAuthenticity(
   records.push(...biologicalEvidence(tables));
   records.push(...arithmeticEvidence(manuscriptStats, tables));
   records.push(...metadataEvidence(tables, figures));
+  for (const item of figureForensics)
+    for (const sig of item.signals) {
+      if (sig.verdict === "skipped") {
+        skipped.push({
+          check: `forensics ${sig.detector} ${item.figure_id}`,
+          reason: sig.explanation,
+        });
+        continue;
+      }
+      if (sig.verdict !== "suspicious") continue;
+      records.push(
+        evidence({
+          code:
+            sig.detector === "ai"
+              ? "authenticity.ai_generation_signal"
+              : `authenticity.forensics_${sig.detector}`,
+          module: "image-forensics",
+          family: sig.detector === "ai" ? "ai_generation" : "image_forensics",
+          figure_id: item.figure_id,
+          test: sig.detector,
+          sample_size: 1,
+          statistic: sig.confidence,
+          direction: "inconsistent",
+          contribution: Math.round(55 * sig.confidence),
+          explanation: `${item.path}: ${sig.explanation}`,
+          confounders_checked: ["declared origin", "detector budget"],
+        }),
+      );
+    }
   for (const figure of figures) {
     if (figure.config.compare_to) {
       const table = tables.find((t) => t.id === figure.config.compare_to!.dataset);
@@ -1220,6 +1265,8 @@ export async function runAuthenticity(
       absolute_values: f.absolute_values,
       declared_origin: f.declared_origin,
       parse_warnings: f.warnings,
+      sha256: f.hash,
+      perceptual_hash: f.perceptual_hash,
     })),
     seed_replay: {
       enabled: seedConfig.enabled !== false,
@@ -1256,6 +1303,18 @@ export async function runAuthenticity(
     manuscript_statistics: manuscriptStats.slice(0, 200) as unknown as Array<
       Record<string, unknown>
     >,
+    image_forensics: cfg.forensics?.enabled
+      ? {
+          enabled: true,
+          detectors_run: [
+            ...new Set(figureForensics.flatMap((f) => f.signals.map((s) => s.detector))),
+          ],
+          figures_flagged: figureForensics.filter((f) =>
+            f.signals.some((s) => s.verdict === "suspicious"),
+          ).length,
+          figures: figureForensics as unknown as Array<Record<string, unknown>>,
+        }
+      : undefined,
     note: "Evidence score is an evidence index from 0 to 100, not a probability. No concern detected means the checks that could run found nothing. It does not mean the data are genuine.",
   };
   return { report, findings };

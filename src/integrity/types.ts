@@ -107,6 +107,15 @@ export interface IntegrityConfig {
     maximum_figure_ms?: number;
   };
   report?: { include_extracted_points?: boolean; include_example_values?: boolean };
+  forensics?: {
+    enabled?: boolean;
+    mode?: "advisory" | "warning" | "error";
+    detectors?: string[];
+    maximum_ms_per_figure?: number;
+    maximum_forensics_ms_per_run?: number;
+    reference_hashes?: string[];
+    ai?: { model_path?: string | null; minimum_confidence?: number };
+  };
 }
 export type EvidenceFamily =
   | "seed_replay"
@@ -117,7 +126,9 @@ export type EvidenceFamily =
   | "biological_plausibility"
   | "figure_consistency"
   | "metadata"
-  | "code_declaration";
+  | "code_declaration"
+  | "image_forensics"
+  | "ai_generation";
 export interface EvidenceRecord {
   code: string;
   module: string;
@@ -257,6 +268,8 @@ export interface AuthenticityReport {
     absolute_values: boolean;
     declared_origin: DeclaredOrigin;
     parse_warnings: string[];
+    sha256?: string;
+    perceptual_hash?: string;
   }>;
   seed_replay: {
     enabled: boolean;
@@ -293,5 +306,11 @@ export interface AuthenticityReport {
     call: string;
   }>;
   manuscript_statistics: Array<Record<string, unknown>>;
+  image_forensics?: {
+    enabled: boolean;
+    detectors_run: string[];
+    figures_flagged: number;
+    figures: Array<Record<string, unknown>>;
+  };
   note: string;
 }
